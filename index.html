@@ -18,7 +18,7 @@
     <div class="screen" id="setupScreen">
         <div class="auth-container">
             <div class="logo-block">
-                <div class="logo-icon">🏡</div>
+                <div class="logo-icon" id="setupLogo"></div>
                 <div class="logo-title">famio</div>
                 <div class="logo-subtitle">Семейный органайзер</div>
             </div>
@@ -27,7 +27,8 @@
                 <button class="tab" id="tabJoin" onclick="switchSetupTab('join')">Присоединиться</button>
             </div>
             <div class="info-banner">
-                🔒 <b>Безопасно:</b> токен и данные хранятся только на этом телефоне. Синхронизация — через приватный GitHub Gist.
+                <span class="banner-icon" data-icon="lock"></span>
+                <span><b>Безопасно:</b> токен и данные хранятся только на этом телефоне. Синхронизация — через приватный GitHub Gist.</span>
             </div>
             <div class="card">
                 <form id="setupForm" onsubmit="handleSetup(event)">
@@ -63,13 +64,7 @@
         <div class="app-header">
             <div class="header-brand">
                 <span class="header-logo-mark">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M5 19c0-6 4-11 13-12" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-                        <path d="M9 15c1.5-1.5 2.5-3 3.5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                        <ellipse cx="9.5" cy="12" rx="2.2" ry="1.1" transform="rotate(-35 9.5 12)" fill="currentColor" opacity="0.85"/>
-                        <ellipse cx="11.5" cy="9.5" rx="2" ry="1" transform="rotate(30 11.5 9.5)" fill="currentColor" opacity="0.7"/>
-                        <ellipse cx="16" cy="7.5" rx="2.2" ry="1.1" transform="rotate(55 16 7.5)" fill="currentColor" opacity="0.85"/>
-                    </svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-6 4-11 13-12"/><path d="M9 15c1.5-1.5 2.5-3 3.5-5"/><ellipse cx="9.5" cy="12" rx="2.2" ry="1.1" transform="rotate(-35 9.5 12)" fill="currentColor" stroke="none" opacity="0.85"/><ellipse cx="11.5" cy="9.5" rx="2" ry="1" transform="rotate(30 11.5 9.5)" fill="currentColor" stroke="none" opacity="0.7"/><ellipse cx="16" cy="7.5" rx="2.2" ry="1.1" transform="rotate(55 16 7.5)" fill="currentColor" stroke="none" opacity="0.85"/></svg>
                 </span>
                 <div class="header-brand-text">
                     <div class="header-logo-text">famio</div>
@@ -78,29 +73,29 @@
             </div>
             <div class="header-right">
                 <div class="header-greeting" id="headerGreeting">Привет!</div>
-                <button class="icon-btn" id="profileBtn" onclick="openProfileModal()" title="Профиль и настройки">⚙️</button>
+                <button class="icon-btn" id="profileBtn" onclick="openProfileModal()" title="Профиль и настройки" data-icon="settings"></button>
             </div>
         </div>
 
         <div class="content-area" id="contentArea"></div>
 
-        <button class="fab-add" id="fabAdd" onclick="openAddModal()">+</button>
+        <button class="fab-add" id="fabAdd" onclick="openAddModal()" data-icon="plus"></button>
 
         <div class="bottom-nav">
             <button class="nav-item active" data-tab="home" onclick="switchMainTab('home')">
-                <span class="nav-icon">🏠</span><span class="nav-label">Главная</span>
+                <span class="nav-icon" data-icon="home"></span><span class="nav-label">Главная</span>
             </button>
             <button class="nav-item" data-tab="stocks" onclick="switchMainTab('stocks')">
-                <span class="nav-icon">📦</span><span class="nav-label">Запасы</span>
+                <span class="nav-icon" data-icon="package"></span><span class="nav-label">Запасы</span>
             </button>
             <button class="nav-item" data-tab="shopping" onclick="switchMainTab('shopping')">
-                <span class="nav-icon">🛒</span><span class="nav-label">Покупки</span>
+                <span class="nav-icon" data-icon="shoppingBag"></span><span class="nav-label">Покупки</span>
             </button>
             <button class="nav-item" data-tab="recipes" onclick="switchMainTab('recipes')">
-                <span class="nav-icon">🍳</span><span class="nav-label">Рецепты</span>
+                <span class="nav-icon" data-icon="bookOpen"></span><span class="nav-label">Рецепты</span>
             </button>
             <button class="nav-item" data-tab="budget" onclick="switchMainTab('budget')">
-                <span class="nav-icon">💰</span><span class="nav-label">Бюджет</span>
+                <span class="nav-icon" data-icon="wallet"></span><span class="nav-label">Бюджет</span>
             </button>
         </div>
     </div>
@@ -113,6 +108,66 @@
 
 <script>
 // ============================================================
+// ИКОНКИ (Lucide-style)
+// ============================================================
+const ICONS = {
+    home:        '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>',
+    package:     '<path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05"/><path d="M12 22.08V12"/>',
+    shoppingBag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+    shoppingCart:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+    bookOpen:    '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    wallet:      '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
+    apple:       '<path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/>',
+    clockAlert:  '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/><path d="M20.5 3.5 18 6"/><path d="M3.5 3.5 6 6"/>',
+    settings:    '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+    utensils:    '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Z"/><path d="M21 15v7"/>',
+    soup:        '<path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M7 21h10"/><path d="M19.5 12 22 6"/><path d="M16.25 3c.27.1.8.53.75 1.36-.06.83-.93 1.2-1 2.02-.05.78.34 1.24.73 1.62"/><path d="M11.25 3c.27.1.8.53.74 1.36-.05.83-.93 1.2-.98 2.02-.06.78.33 1.24.72 1.62"/><path d="M6.25 3c.27.1.8.53.75 1.36-.06.83-.93 1.2-1 2.02-.05.78.34 1.24.73 1.62"/>',
+    plus:        '<path d="M12 5v14"/><path d="M5 12h14"/>',
+    edit:        '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+    trash:       '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+    check:       '<path d="M20 6 9 17l-5-5"/>',
+    copy:        '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    logout:      '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
+    save:        '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/>',
+    lock:        '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    fridge:      '<path d="M5 3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M5 10h14"/><path d="M8 7v3"/><path d="M8 14v3"/>',
+    box:         '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+    milk:        '<path d="M8 2h8"/><path d="M9 2v2.79a2 2 0 0 0 .8 1.6l.4.3a2 2 0 0 1 .8 1.6V20a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V8.29a2 2 0 0 1 .8-1.6l.4-.3a2 2 0 0 0 .8-1.6V2"/><path d="M8 12h8"/><path d="M8 16h8"/>',
+    meat:        '<path d="M12.5 2a8.5 8.5 0 0 0 0 17 3 3 0 0 0 3-3 8.5 8.5 0 0 0-3-14Z"/><circle cx="10" cy="10" r="1.5"/>',
+    fish:        '<path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M18 12v.5"/><path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/><path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/>',
+    bread:       '<path d="M4 12a5 5 0 0 1 5-5 5 5 0 0 1 10 0 5 5 0 0 1 1 9.89V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3.11A5 5 0 0 1 4 12Z"/><path d="M8 10v.01"/><path d="M12 10v.01"/><path d="M16 10v.01"/>',
+    egg:         '<path d="M12 22c-4.42 0-8-4.03-8-9 0-5.5 4-11 8-11s8 5.5 8 11c0 4.97-3.58 9-8 9Z"/>',
+    coffee:      '<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2"/><path d="M10 2v2"/><path d="M14 2v2"/>',
+    bottle:      '<path d="M9 2h6l-.5 4.5c1.1.8 2 2.1 2 3.5v10a2 2 0 0 1-2 2H9.5a2 2 0 0 1-2-2V10c0-1.4.9-2.7 2-3.5Z"/><path d="M8.5 12h7"/>',
+    chocolate:   '<path d="M3 6h18v12H3z"/><path d="M3 12h18"/><path d="M9 6v12"/><path d="M15 6v12"/>',
+    pepper:      '<path d="M15 4c-3 0-5 2-5 5 0 1-.5 1.5-1.5 1.5S7 11 7 9H4c0 5 3 10 8 10 4 0 7-3 7-7 0-4-2-8-4-8Z"/><path d="M11 20c-1.5-1.5-2-3.5-2-6"/>',
+    heart:       '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    x:           '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    user:        '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    chef:        '<path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><path d="M6 17h12"/>',
+    sparkles:    '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+    lightbulb:   '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+};
+
+function icon(name, size = 20, cls = '') {
+    const path = ICONS[name] || ICONS.box;
+    return `<svg class="famio-icon ${cls}" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
+
+// Заполнение data-icon="..." элементов
+function hydrateIcons(root) {
+    (root || document).querySelectorAll('[data-icon]').forEach(el => {
+        if (el.dataset.iconDone === '1') return;
+        const name = el.dataset.icon;
+        const size = parseInt(el.dataset.iconSize) || 20;
+        if (ICONS[name]) {
+            el.innerHTML = icon(name, size);
+            el.dataset.iconDone = '1';
+        }
+    });
+}
+
+// ============================================================
 // КОНСТАНТЫ
 // ============================================================
 const LS_KEYS = { token:'famio_token', gistId:'famio_gist_id', userName:'famio_user_name', familyName:'famio_family_name' };
@@ -124,6 +179,7 @@ const DEFAULT_DATA = () => ({
     meal_plan: [],
     ready_meals: [],
     expenses: [],
+    family_preferences: [],
 });
 const state = {
     token:null, gistId:null, userName:null,
@@ -133,7 +189,7 @@ const state = {
     busy: false,
     pollingTimer: null,
     recipeFilter: null,
-    recipesSubview: 'recipes', // 'recipes' | 'menu'
+    recipesSubview: 'recipes',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -142,8 +198,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 let toastTimer = null;
 function showToast(msg, type='') {
     const t = $('toast'); if (!t) return;
-    t.textContent = msg;
-    t.className = 'toast show ' + type;
+    t.textContent = msg; t.className = 'toast show ' + type;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
 }
@@ -188,21 +243,21 @@ function greetingByHour() {
     if (h >= 18 && h < 23) return 'Добрый вечер';
     return 'Доброй ночи';
 }
-function productEmoji(name) {
+function productIconName(name) {
     const n = (name || '').toLowerCase();
-    if (/молок|кефир|сливк|йогурт|творог|сыр/.test(n)) return '🥛';
-    if (/мяс|куриц|фарш|колбас|сосис|бекон|ветчин/.test(n)) return '🥩';
-    if (/рыб|лосос|тунец|селед|креветк/.test(n)) return '🐟';
-    if (/хлеб|батон|булк|багет/.test(n)) return '🍞';
-    if (/яблок|банан|апельс|груш|лимон|ягод|малин|клубник/.test(n)) return '🍎';
-    if (/овощ|помидор|огурц|картош|морков|лук|капуст|перец/.test(n)) return '🥕';
-    if (/яйц/.test(n)) return '🥚';
-    if (/масл|маргарин/.test(n)) return '🧈';
-    if (/сахар|соль|мук|круп|рис|греч|макарон/.test(n)) return '🌾';
-    if (/кофе|чай|какао/.test(n)) return '☕';
-    if (/вода|сок|вино|пиво|напит/.test(n)) return '🧃';
-    if (/шокол|конфет|печен|торт|десерт/.test(n)) return '🍫';
-    return '🥫';
+    if (/молок|кефир|сливк|йогурт|творог|сыр/.test(n)) return 'milk';
+    if (/мяс|куриц|фарш|колбас|сосис|бекон|ветчин/.test(n)) return 'meat';
+    if (/рыб|лосос|тунец|селед|креветк/.test(n)) return 'fish';
+    if (/хлеб|батон|булк|багет/.test(n)) return 'bread';
+    if (/яблок|банан|апельс|груш|лимон|ягод|малин|клубник/.test(n)) return 'apple';
+    if (/овощ|помидор|огурц|картош|морков|лук|капуст|перец/.test(n)) return 'pepper';
+    if (/яйц/.test(n)) return 'egg';
+    if (/масл|маргарин/.test(n)) return 'package';
+    if (/сахар|соль|мук|круп|рис|греч|макарон/.test(n)) return 'package';
+    if (/кофе|чай|какао/.test(n)) return 'coffee';
+    if (/вода|сок|вино|пиво|напит/.test(n)) return 'bottle';
+    if (/шокол|конфет|печен|торт|десерт/.test(n)) return 'chocolate';
+    return 'box';
 }
 
 // ============================================================
@@ -272,6 +327,7 @@ function parseGistContent(gist) {
         meal_plan: Array.isArray(data.meal_plan) ? data.meal_plan : [],
         ready_meals: Array.isArray(data.ready_meals) ? data.ready_meals : [],
         expenses: Array.isArray(data.expenses) ? data.expenses : [],
+        family_preferences: Array.isArray(data.family_preferences) ? data.family_preferences : [],
     };
 }
 
@@ -281,11 +337,11 @@ function parseGistContent(gist) {
 let saveQueue = Promise.resolve();
 function saveData() {
     saveQueue = saveQueue.then(async () => {
-        try { await updateGist(state.gistId, state.data); setSyncDot(true); }
+        try { await updateGist(state.gistId, state.data); }
         catch (err) {
             console.error('Save error', err);
             if (err.message === 'CONFLICT') await pullRemote();
-            else { setSyncDot(false); showToast('Ошибка сохранения', 'error'); }
+            else showToast('Ошибка сохранения', 'error');
         }
     });
     return saveQueue;
@@ -298,18 +354,12 @@ async function pullRemote(silent = true) {
         const changed = JSON.stringify(newData) !== JSON.stringify(state.data);
         if (changed) {
             state.data = newData;
-            if (state.currentTab === 'recipes') renderRecipes($('contentArea'));
-            else renderCurrentTab();
+            renderCurrentTab();
         }
-        setSyncDot(true);
     } catch (err) {
         console.error('Pull error', err);
-        setSyncDot(false);
         if (!silent) showToast('Не удалось обновить данные', 'error');
     }
-}
-function setSyncDot(online) {
-    // sync-dot больше нет в шапке, оставили как заглушку для совместимости
 }
 function startPolling() { stopPolling(); state.pollingTimer = setInterval(() => { if (document.hidden) return; pullRemote(true); }, 5000); }
 function stopPolling() { if (state.pollingTimer) { clearInterval(state.pollingTimer); state.pollingTimer = null; } }
@@ -381,6 +431,7 @@ function enterMain() {
     switchMainTab('home');
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     $('mainScreen').classList.add('active');
+    hydrateIcons();
     startPolling();
 }
 function updateGreeting() {
@@ -416,7 +467,6 @@ function updateFabVisibility() {
     if (!fab) return;
     const show = ['stocks', 'shopping', 'recipes', 'budget'].includes(state.currentTab);
     fab.style.display = show ? 'flex' : 'none';
-    if (state.currentTab === 'recipes' && state.recipesSubview === 'menu') fab.style.display = 'flex';
 }
 function renderCurrentTab() {
     const area = $('contentArea'); if (!area) return;
@@ -426,6 +476,7 @@ function renderCurrentTab() {
     else if (state.currentTab === 'shopping') renderShopping(area);
     else if (state.currentTab === 'recipes') renderRecipes(area);
     else if (state.currentTab === 'budget') renderBudget(area);
+    hydrateIcons(area);
 }
 function sectionHeader(title, extra) {
     return `<div class="section-header"><div class="section-title">${title}</div>${extra||''}</div>`;
@@ -438,13 +489,13 @@ function renderHome(area) {
     const shopping = d.shopping_list || [];
     const expenses = d.expenses || [];
     const readyMeals = d.ready_meals || [];
+    const prefs = d.family_preferences || [];
 
     const expiring = products.filter(p => {
         const diff = daysUntil(p.expiry_date);
         return diff !== null && diff >= 0 && diff <= 3;
-    }).length;
+    });
     const toBuy = shopping.filter(i => !i.is_bought).length;
-
     const now = new Date();
     const monthKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
     const monthTotal = expenses
@@ -452,28 +503,46 @@ function renderHome(area) {
         .reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
 
     let html = sectionHeader('Обзор');
+
+    // Сводки с SVG-иконками
     html += `<div class="summary-grid">
-        <div class="summary-card"><div class="summary-emoji">📦</div><div class="summary-value">${products.length}</div><div class="summary-label">продуктов дома</div></div>
-        <div class="summary-card ${expiring ? 'warn' : ''}"><div class="summary-emoji">⏳</div><div class="summary-value">${expiring}</div><div class="summary-label">скоро испортятся</div></div>
-        <div class="summary-card ${toBuy ? 'accent' : ''}"><div class="summary-emoji">🛒</div><div class="summary-value">${toBuy}</div><div class="summary-label">в покупках</div></div>
-        <div class="summary-card ${monthTotal ? 'money' : ''}"><div class="summary-emoji">💰</div><div class="summary-value">${monthTotal.toFixed(0)}<span class="summary-unit">₽</span></div><div class="summary-label">за месяц</div></div>
+        <div class="summary-card">
+            <div class="summary-icon">${icon('apple', 22)}</div>
+            <div class="summary-value">${products.length}</div>
+            <div class="summary-label">продуктов дома</div>
+        </div>
+        <div class="summary-card ${expiring.length ? 'warn' : ''}">
+            <div class="summary-icon">${icon('clockAlert', 22)}</div>
+            <div class="summary-value">${expiring.length}</div>
+            <div class="summary-label">скоро испортятся</div>
+        </div>
+        <div class="summary-card ${toBuy ? 'accent' : ''}">
+            <div class="summary-icon">${icon('shoppingBag', 22)}</div>
+            <div class="summary-value">${toBuy}</div>
+            <div class="summary-label">в покупках</div>
+        </div>
+        <div class="summary-card ${monthTotal ? 'money' : ''}">
+            <div class="summary-icon">${icon('wallet', 22)}</div>
+            <div class="summary-value">${monthTotal.toFixed(0)}<span class="summary-unit">₽</span></div>
+            <div class="summary-label">за месяц</div>
+        </div>
     </div>`;
 
     // Что покушать
     html += `<div class="ready-meals-block">
         <div class="ready-meals-header">
             <div>
-                <div class="ready-meals-title">🍽 Что покушать?</div>
-                <div class="ready-meals-sub">Готовые блюда в холодильнике — чтобы не забыть</div>
+                <div class="ready-meals-title">${icon('utensils', 20)}<span>Что покушать?</span></div>
+                <div class="ready-meals-sub">Готовые блюда — чтобы не забыть</div>
             </div>
-            <button class="btn btn-primary btn-small" onclick="openReadyMealModal()">+ Блюдо</button>
+            <button class="btn btn-primary btn-small" onclick="openReadyMealModal()">${icon('plus', 16)}<span>Блюдо</span></button>
         </div>
-        <div id="readyMealsList">`;
+        <div>`;
     if (!readyMeals.length) {
         html += `<div class="empty-state empty-state-soft">
-            <div class="empty-emoji">🍲</div>
+            <div class="empty-emoji" data-icon="soup" data-icon-size="44"></div>
             <div class="empty-title">Готовых блюд нет</div>
-            <div class="empty-text">Приготовили что-то вкусное и остались порции? Добавьте — и семья не забудет поесть.</div>
+            <div class="empty-text">Приготовили что-то вкусное? Добавьте — и семья не забудет поесть.</div>
         </div>`;
     } else {
         const sorted = [...readyMeals].sort((a, b) => {
@@ -489,11 +558,11 @@ function renderHome(area) {
                     <div class="ready-meal-portions">${m.portions || 0}<span>порц.</span></div>
                 </div>
                 <div class="ready-meal-meta">
-                    ${m.cook ? `<span>👩‍🍳 ${escapeHtml(m.cook)}</span>` : ''}
-                    ${m.location ? `<span>📍 ${escapeHtml(m.location)}</span>` : ''}
+                    ${m.cook ? `<span>${icon('user',14)} ${escapeHtml(m.cook)}</span>` : ''}
+                    ${m.location ? `<span>${icon('fridge',14)} ${escapeHtml(m.location)}</span>` : ''}
                     ${exp}
                 </div>
-                ${m.comment ? `<div class="ready-meal-comment">💬 ${escapeHtml(m.comment)}</div>` : ''}
+                ${m.comment ? `<div class="ready-meal-comment">${escapeHtml(m.comment)}</div>` : ''}
                 <div class="ready-meal-actions">
                     <button class="btn btn-secondary btn-small" onclick="decrementReadyMeal('${m.id}')">−1 порция</button>
                     <button class="btn btn-ghost btn-small" onclick="finishReadyMeal('${m.id}')">Закончилось</button>
@@ -502,7 +571,96 @@ function renderHome(area) {
         });
     }
     html += `</div></div>`;
+
+    // Что приготовить из запасов
+    html += renderSuggestionBlock(products);
+
+    // Вкусы и предпочтения семьи
+    html += `<div class="prefs-block">
+        <div class="prefs-header">
+            <div>
+                <div class="prefs-title">${icon('heart', 20)}<span>Вкусы и предпочтения семьи</span></div>
+                <div class="prefs-sub">Кто что любит, а что не ест — чтобы радовать</div>
+            </div>
+            <button class="btn btn-secondary btn-small" onclick="openPrefsModal()">${icon('plus', 16)}<span>Добавить</span></button>
+        </div>`;
+    if (!prefs.length) {
+        html += `<div class="empty-state empty-state-soft">
+            <div class="empty-emoji" data-icon="chef" data-icon-size="44"></div>
+            <div class="empty-title">Пока пусто</div>
+            <div class="empty-text">Добавьте предпочтения — и семейные ужины станут вкуснее</div>
+        </div>`;
+    } else {
+        html += `<div class="prefs-list">`;
+        prefs.forEach(p => {
+            const loves = (p.likes || []).filter(Boolean);
+            const avoids = (p.dislikes || []).filter(Boolean);
+            html += `<div class="pref-card">
+                <div class="pref-name">${icon('user',16)}<span>${escapeHtml(p.name || 'Член семьи')}</span></div>
+                ${loves.length ? `<div class="pref-row"><div class="pref-row-label">Любит</div><div class="pref-pills">${loves.map(l => `<span class="pill love">${escapeHtml(l)}</span>`).join('')}</div></div>` : ''}
+                ${avoids.length ? `<div class="pref-row"><div class="pref-row-label">Не ест</div><div class="pref-pills">${avoids.map(l => `<span class="pill avoid">${escapeHtml(l)}</span>`).join('')}</div></div>` : ''}
+                <button class="mini-btn pref-edit" onclick="openPrefsModal('${p.id}')">${icon('edit',14)}</button>
+            </div>`;
+        });
+        html += `</div>`;
+    }
+    html += `</div>`;
+
     area.innerHTML = html;
+}
+
+function renderSuggestionBlock(products) {
+    // Умная подсказка: что можно приготовить из продуктов с истекающим сроком
+    if (!products.length) {
+        return `<div class="suggestion-block">
+            <div class="suggestion-header">
+                <div class="suggestion-title">${icon('lightbulb', 20)}<span>Что приготовить из запасов?</span></div>
+            </div>
+            <div class="empty-state empty-state-soft">
+                <div class="empty-emoji" data-icon="soup" data-icon-size="44"></div>
+                <div class="empty-title">Добавьте продукты</div>
+                <div class="empty-text">Когда появятся запасы — мы подскажем идеи блюд</div>
+            </div>
+        </div>`;
+    }
+    // Приоритет — продукты, которые скоро испортятся
+    const soon = products
+        .map(p => ({ p, d: daysUntil(p.expiry_date) }))
+        .filter(x => x.d !== null && x.d <= 3)
+        .sort((a, b) => a.d - b.d)
+        .map(x => x.p);
+    const target = soon.length ? soon : products.slice(0, 4);
+    const names = target.map(p => p.name).filter(Boolean).slice(0, 4);
+
+    // Идеи на основе категорий
+    const categories = target.map(p => productIconName(p.name));
+    const ideas = [];
+    if (categories.includes('meat') && categories.includes('pepper')) ideas.push('Быстрое рагу из мяса и овощей');
+    if (categories.includes('egg') && (categories.includes('milk') || categories.includes('bread'))) ideas.push('Нежный омлет или гренки');
+    if (categories.includes('fish')) ideas.push('Запечённая рыба с овощами');
+    if (categories.includes('milk') && categories.includes('bread')) ideas.push('Тёплые тосты с молочным соусом');
+    if (categories.includes('apple')) ideas.push('Шарлотка или яблочный смузи');
+    if (categories.includes('pepper')) ideas.push('Лёгкий овощной салат');
+    if (categories.includes('package') && categories.includes('milk')) ideas.push('Молочная каша на завтрак');
+    if (!ideas.length) ideas.push('Суп из того, что есть', 'Тёплый салат', 'Омлет с начинкой');
+
+    const badge = soon.length
+        ? `<div class="suggestion-badge warn">${icon('clockAlert',14)} Скоро истекает: ${escapeHtml(soon.slice(0,3).map(p => p.name).join(', '))}</div>`
+        : `<div class="suggestion-badge">${icon('sparkles',14)} Идеи из того, что есть</div>`;
+
+    return `<div class="suggestion-block">
+        <div class="suggestion-header">
+            <div>
+                <div class="suggestion-title">${icon('lightbulb', 20)}<span>Что приготовить из запасов?</span></div>
+                <div class="suggestion-sub">Умные идеи из того, что уже дома</div>
+            </div>
+        </div>
+        ${badge}
+        <div class="suggestion-chips">
+            ${ideas.slice(0, 4).map(i => `<div class="suggestion-chip"><span class="suggestion-chip-icon">${icon('chef',14)}</span><span>${escapeHtml(i)}</span></div>`).join('')}
+        </div>
+        ${names.length ? `<div class="suggestion-products">Из продуктов: ${names.map(n => `<span class="pill love">${escapeHtml(n)}</span>`).join('')}</div>` : ''}
+    </div>`;
 }
 
 // --------- ЗАПАСЫ ---------
@@ -510,7 +668,11 @@ function renderStocks(area) {
     const products = state.data.products;
     let html = sectionHeader('Запасы');
     if (!products.length) {
-        html += `<div class="empty-state"><div class="empty-emoji">📦</div><div class="empty-title">Пока пусто</div><div class="empty-text">Нажмите «+», чтобы добавить первый продукт</div></div>`;
+        html += `<div class="empty-state">
+            <div class="empty-emoji" data-icon="box" data-icon-size="44"></div>
+            <div class="empty-title">Пока пусто</div>
+            <div class="empty-text">Нажмите «+», чтобы добавить первый продукт</div>
+        </div>`;
     } else {
         const sorted = [...products].sort((a, b) => {
             const da = a.expiry_date ? (daysUntil(a.expiry_date) ?? 9999) : 9999;
@@ -522,14 +684,14 @@ function renderStocks(area) {
             const loc = p.location ? `<span class="item-badge loc-${escapeHtml(p.location)}">${escapeHtml(p.location)}</span>` : '';
             const qty = p.quantity ? `<span>${escapeHtml(p.quantity)}</span>` : '';
             html += `<div class="item-card">
-                <div class="item-emoji">${productEmoji(p.name)}</div>
+                <div class="item-emoji">${icon(productIconName(p.name), 24)}</div>
                 <div class="item-main">
                     <div class="item-title">${escapeHtml(p.name)}</div>
                     <div class="item-meta">${loc} ${qty} ${exp}</div>
                 </div>
                 <div class="item-actions">
-                    <button class="mini-btn" onclick="editProduct('${p.id}')">✏️</button>
-                    <button class="mini-btn danger" onclick="deleteProduct('${p.id}')">🗑️</button>
+                    <button class="mini-btn" onclick="editProduct('${p.id}')">${icon('edit',16)}</button>
+                    <button class="mini-btn danger" onclick="deleteProduct('${p.id}')">${icon('trash',16)}</button>
                 </div>
             </div>`;
         });
@@ -538,34 +700,60 @@ function renderStocks(area) {
 }
 
 // --------- ПОКУПКИ ---------
+const QUICK_ADD = ['Молоко','Хлеб','Яйца','Вода','Сыр','Фрукты','Овощи'];
+
 function renderShopping(area) {
     const items = state.data.shopping_list;
     const boughtCount = items.filter(i => i.is_bought).length;
-    let html = sectionHeader('Покупки', boughtCount > 0 ? `<button class="btn btn-ghost btn-small" onclick="clearBought()">Очистить купленное (${boughtCount})</button>` : '');
+
+    let html = sectionHeader('Покупки', boughtCount > 0
+        ? `<button class="btn btn-ghost btn-small" onclick="clearBought()">Очистить купленное (${boughtCount})</button>`
+        : '');
+
+    // Быстрое добавление
+    html += `<div class="quick-add-block">
+        <div class="quick-add-title">${icon('sparkles',16)}<span>Быстрое добавление</span></div>
+        <div class="quick-add-chips">
+            ${QUICK_ADD.map(name => `<button class="quick-chip" onclick="quickAddItem('${escapeHtml(name)}')">${icon(productIconName(name),14)}<span>${escapeHtml(name)}</span></button>`).join('')}
+        </div>
+    </div>`;
+
     if (!items.length) {
-        html += `<div class="empty-state"><div class="empty-emoji">🛒</div><div class="empty-title">Список пуст</div><div class="empty-text">Добавьте товары, которые нужно купить</div></div>`;
+        html += `<div class="empty-state">
+            <div class="empty-emoji" data-icon="shoppingCart" data-icon-size="44"></div>
+            <div class="empty-title">Список пуст</div>
+            <div class="empty-text">Добавьте товары или используйте быстрые кнопки</div>
+        </div>`;
     } else {
         const unbought = items.filter(i => !i.is_bought);
         const bought = items.filter(i => i.is_bought);
         [...unbought, ...bought].forEach(item => {
             html += `<div class="checkbox-item ${item.is_bought ? 'bought' : ''}" onclick="toggleBought('${item.id}')">
-                <div class="checkbox ${item.is_bought ? 'checked' : ''}">${item.is_bought ? '✓' : ''}</div>
+                <div class="checkbox ${item.is_bought ? 'checked' : ''}">${item.is_bought ? icon('check',15) : ''}</div>
                 <div class="item-main"><div class="item-title">${escapeHtml(item.name)}</div></div>
-                <button class="mini-btn danger" onclick="event.stopPropagation();deleteShopItem('${item.id}')">🗑️</button>
+                <button class="mini-btn danger" onclick="event.stopPropagation();deleteShopItem('${item.id}')">${icon('trash',16)}</button>
             </div>`;
         });
     }
     area.innerHTML = html;
 }
+async function quickAddItem(name) {
+    // Не дублируем, если уже есть непокупавшееся
+    const exists = state.data.shopping_list.some(i => !i.is_bought && (i.name || '').toLowerCase() === name.toLowerCase());
+    if (exists) return showToast('Уже в списке');
+    state.data.shopping_list.push({ id: uid(), name, is_bought: false });
+    renderCurrentTab(); await saveData();
+    showToast('Добавлено: ' + name, 'success');
+}
 
-// --------- РЕЦЕПТЫ (с переключателем Меню) ---------
+// --------- РЕЦЕПТЫ ---------
 function renderRecipes(area) {
     const recipes = state.data.recipes;
     const haveProducts = state.data.products.map(p => (p.name || '').toLowerCase().trim()).filter(Boolean);
 
     let html = `<div class="subtabs">
-        <button class="subtab ${state.recipesSubview === 'recipes' ? 'active' : ''}" onclick="switchRecipeSubview('recipes')">📖 Рецепты</button>
-        <button class="subtab ${state.recipesSubview === 'menu' ? 'active' : ''}" onclick="switchRecipeSubview('menu')">📅 Меню на неделю</button>
+        <button class="subtab ${state.recipesSubview === 'recipes' ? 'active' : ''}" onclick="switchRecipeSubview('recipes')">${icon('bookOpen',16)}<span>Рецепты</span></button>
+        <button class="subtab ${state.recipesSubview === 'menu' ? 'active' : ''}" onclick="switchRecipeSubview('menu')">${icon('clockAlert',16)}<span>Меню на неделю</span></button>
     </div>`;
 
     if (state.recipesSubview === 'menu') {
@@ -577,7 +765,7 @@ function renderRecipes(area) {
 
     html += sectionHeader('Рецепты');
     if (haveProducts.length > 0 && recipes.length > 0) {
-        html += `<button class="btn btn-secondary" style="margin-bottom:14px" onclick="openRecipeMatcher()">🍳 Что приготовить из того, что есть дома?</button>`;
+        html += `<button class="btn btn-secondary" style="margin-bottom:14px" onclick="openRecipeMatcher()">${icon('utensils',18)}<span>Что приготовить из того, что есть дома?</span></button>`;
     }
     if (state.recipeFilter) {
         html += `<div class="info-banner">Показываем рецепты, для которых хватает продуктов: <b>${state.recipeFilter.length}</b>. <a href="#" onclick="event.preventDefault();state.recipeFilter=null;renderCurrentTab()" class="link-reset">Сбросить</a></div>`;
@@ -588,19 +776,23 @@ function renderRecipes(area) {
         list = recipes.filter(r => ids.has(r.id));
     }
     if (!list.length) {
-        html += `<div class="empty-state"><div class="empty-emoji">🍳</div><div class="empty-title">${state.recipeFilter ? 'Ничего не нашлось' : 'Рецептов пока нет'}</div><div class="empty-text">${state.recipeFilter ? 'Попробуйте сбросить фильтр или добавьте продукты' : 'Нажмите «+», чтобы добавить первый рецепт'}</div></div>`;
+        html += `<div class="empty-state">
+            <div class="empty-emoji" data-icon="bookOpen" data-icon-size="44"></div>
+            <div class="empty-title">${state.recipeFilter ? 'Ничего не нашлось' : 'Рецептов пока нет'}</div>
+            <div class="empty-text">${state.recipeFilter ? 'Попробуйте сбросить фильтр или добавьте продукты' : 'Нажмите «+», чтобы добавить первый рецепт'}</div>
+        </div>`;
     } else {
         list.forEach(r => {
             html += `<div class="recipe-card">
                 <div class="recipe-row">
                     <div class="recipe-content">
                         <div class="recipe-title">${escapeHtml(r.title)}</div>
-                        ${r.ingredients ? `<div class="recipe-ingredients">🧺 ${escapeHtml(r.ingredients)}</div>` : ''}
+                        ${r.ingredients ? `<div class="recipe-ingredients">Ингредиенты: ${escapeHtml(r.ingredients)}</div>` : ''}
                         ${r.instructions ? `<div class="recipe-instructions">${escapeHtml(r.instructions)}</div>` : ''}
                     </div>
                     <div class="recipe-actions">
-                        <button class="mini-btn" onclick="editRecipe('${r.id}')">✏️</button>
-                        <button class="mini-btn danger" onclick="deleteRecipe('${r.id}')">🗑️</button>
+                        <button class="mini-btn" onclick="editRecipe('${r.id}')">${icon('edit',16)}</button>
+                        <button class="mini-btn danger" onclick="deleteRecipe('${r.id}')">${icon('trash',16)}</button>
                     </div>
                 </div>
             </div>`;
@@ -617,7 +809,11 @@ function renderMenuHtml() {
     const plan = state.data.meal_plan;
     let html = sectionHeader('Меню на неделю');
     if (!plan.length) {
-        return html + `<div class="empty-state"><div class="empty-emoji">📅</div><div class="empty-title">План пуст</div><div class="empty-text">Нажмите «+», чтобы добавить блюдо в меню</div></div>`;
+        return html + `<div class="empty-state">
+            <div class="empty-emoji" data-icon="clockAlert" data-icon-size="44"></div>
+            <div class="empty-title">План пуст</div>
+            <div class="empty-text">Нажмите «+», чтобы добавить блюдо в меню</div>
+        </div>`;
     }
     const byDate = {};
     plan.forEach(m => {
@@ -636,8 +832,8 @@ function renderMenuHtml() {
             html += `<div class="meal-row">
                 <div class="meal-type">${escapeHtml(m.meal_type || '')}</div>
                 <div class="meal-dish ${!m.dish_name ? 'empty' : ''}">${escapeHtml(m.dish_name || 'не задано')}</div>
-                <button class="mini-btn" onclick="editMeal('${m.id}')">✏️</button>
-                <button class="mini-btn danger" onclick="deleteMeal('${m.id}')">🗑️</button>
+                <button class="mini-btn" onclick="editMeal('${m.id}')">${icon('edit',16)}</button>
+                <button class="mini-btn danger" onclick="deleteMeal('${m.id}')">${icon('trash',16)}</button>
             </div>`;
         });
         html += `</div>`;
@@ -660,7 +856,11 @@ function renderBudget(area) {
     </div>`;
 
     if (!monthExpenses.length) {
-        html += `<div class="empty-state"><div class="empty-emoji">💰</div><div class="empty-title">Расходов нет</div><div class="empty-text">Нажмите «+», чтобы добавить первый расход</div></div>`;
+        html += `<div class="empty-state">
+            <div class="empty-emoji" data-icon="wallet" data-icon-size="44"></div>
+            <div class="empty-title">Расходов нет</div>
+            <div class="empty-text">Нажмите «+», чтобы добавить первый расход</div>
+        </div>`;
     } else {
         const sorted = [...monthExpenses].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
         sorted.forEach(e => {
@@ -670,20 +870,14 @@ function renderBudget(area) {
                 <div class="expense-main">
                     <div class="expense-amount">${(parseFloat(e.amount) || 0).toFixed(2)} ₽</div>
                     <div class="expense-meta">
-                        ${dateLabel ? `<span>📅 ${dateLabel}</span>` : ''}
-                        ${e.buyer ? `<span>👤 ${escapeHtml(e.buyer)}</span>` : ''}
-                        ${e.comment ? `<span>🏪 ${escapeHtml(e.comment)}</span>` : ''}
+                        ${dateLabel ? `<span>${icon('clockAlert',12)} ${dateLabel}</span>` : ''}
+                        ${e.buyer ? `<span>${icon('user',12)} ${escapeHtml(e.buyer)}</span>` : ''}
+                        ${e.comment ? `<span>${icon('package',12)} ${escapeHtml(e.comment)}</span>` : ''}
                     </div>
                 </div>
-                <button class="mini-btn danger" onclick="deleteExpense('${e.id}')">🗑️</button>
+                <button class="mini-btn danger" onclick="deleteExpense('${e.id}')">${icon('trash',16)}</button>
             </div>`;
         });
-    }
-
-    // Все расходы за все месяцы (сворачиваемый блок)
-    if (expenses.length > monthExpenses.length) {
-        const others = expenses.filter(e => !(e.date || '').startsWith(monthKey)).length;
-        html += `<div class="hint" style="text-align:center;margin-top:14px">Ещё ${others} расход(ов) за прошлые месяцы</div>`;
     }
     area.innerHTML = html;
 }
@@ -691,7 +885,11 @@ function renderBudget(area) {
 // ============================================================
 // МОДАЛКИ
 // ============================================================
-function openModal(html) { $('modalSheet').innerHTML = html; $('modalOverlay').classList.add('show'); }
+function openModal(html) {
+    $('modalSheet').innerHTML = html;
+    $('modalOverlay').classList.add('show');
+    hydrateIcons($('modalSheet'));
+}
 function closeModal() { $('modalOverlay').classList.remove('show'); $('modalSheet').innerHTML = ''; }
 function modalHeader(title) { return `<div class="modal-header"><div class="modal-title">${escapeHtml(title)}</div><button class="modal-close" onclick="closeModal()">✕</button></div>`; }
 
@@ -705,13 +903,13 @@ function openAddModal() {
     else if (state.currentTab === 'budget') openExpenseModal();
 }
 
-// --------- ПРОФИЛЬ И НАСТРОЙКИ ---------
+// --------- ПРОФИЛЬ ---------
 function openProfileModal() {
     const themes = [
-        { id: 'choco-home', label: 'Choco Home', icon: '🍫' },
-        { id: 'warm-home', label: 'Warm Home', icon: '🌾' },
-        { id: 'wine', label: 'Wine', icon: '🍷' },
-        { id: 'cyber-blue', label: 'Cyber Blue', icon: '💠' },
+        { id: 'choco-home', label: 'Choco Home', icon: 'chocolate' },
+        { id: 'warm-home', label: 'Warm Home', icon: 'apple' },
+        { id: 'wine', label: 'Wine', icon: 'bottle' },
+        { id: 'cyber-blue', label: 'Cyber Blue', icon: 'sparkles' },
     ];
     let currentTheme = 'choco-home';
     try { currentTheme = localStorage.getItem('famio_theme') || 'choco-home'; } catch (e) {}
@@ -726,7 +924,7 @@ function openProfileModal() {
             <div class="theme-grid">
                 ${themes.map(t => `
                     <button class="theme-option ${currentTheme === t.id ? 'active' : ''}" data-theme-id="${t.id}" onclick="selectTheme('${t.id}', this)">
-                        <span class="theme-option-icon">${t.icon}</span>
+                        <span class="theme-option-icon">${icon(t.icon,18)}</span>
                         <span class="theme-option-label">${t.label}</span>
                     </button>
                 `).join('')}
@@ -737,9 +935,9 @@ function openProfileModal() {
             <div class="profile-family-name">${escapeHtml(state.data.family_name || '—')}</div>
         </div>
         <div class="modal-actions" style="flex-direction:column">
-            <button class="btn btn-secondary" onclick="saveProfileName()">💾 Сохранить имя</button>
-            <button class="btn btn-secondary" onclick="copyFamilyCode()">📋 Скопировать код семьи</button>
-            <button class="btn btn-danger-ghost" onclick="confirmLogout()">🚪 Выйти из семьи</button>
+            <button class="btn btn-secondary" onclick="saveProfileName()">${icon('save',18)}<span>Сохранить имя</span></button>
+            <button class="btn btn-secondary" onclick="copyFamilyCode()">${icon('copy',18)}<span>Скопировать код семьи</span></button>
+            <button class="btn btn-danger-ghost" onclick="confirmLogout()">${icon('logout',18)}<span>Выйти из семьи</span></button>
         </div>
     `;
     openModal(html);
@@ -762,8 +960,7 @@ function saveProfileName() {
 }
 function confirmLogout() {
     if (confirm('Выйти из семьи? Данные останутся в Gist.')) {
-        closeModal();
-        handleLogout();
+        closeModal(); handleLogout();
     }
 }
 
@@ -897,16 +1094,19 @@ function openRecipeMatcher() {
     let html = modalHeader('Что приготовить?');
     html += `<div class="matcher-hint">Рецепты, для которых есть хотя бы часть ингредиентов дома:</div>`;
     if (!matched.length) {
-        html += `<div class="empty-state" style="box-shadow:none;padding:20px"><div class="empty-emoji" style="font-size:36px">🤔</div><div class="empty-text">Ничего не подобралось. Добавьте продукты или рецепты.</div></div>`;
+        html += `<div class="empty-state" style="box-shadow:none;padding:20px">
+            <div class="empty-emoji" data-icon="chef" data-icon-size="36"></div>
+            <div class="empty-text">Ничего не подобралось. Добавьте продукты или рецепты.</div>
+        </div>`;
     } else {
         matched.forEach(m => {
             const pct = Math.round(100 * m.available / m.total);
             html += `<div class="item-card matcher-item" onclick="applyRecipeFilter()">
+                <div class="item-emoji">${icon('chef',24)}</div>
                 <div class="item-main">
                     <div class="item-title">${escapeHtml(m.title)}</div>
                     <div class="item-meta">Есть ${m.available} из ${m.total} ингредиентов (${pct}%)</div>
                 </div>
-                <div class="matcher-emoji">🍳</div>
             </div>`;
         });
     }
@@ -1004,10 +1204,7 @@ async function saveReadyMeal(id) {
     } else {
         state.data.ready_meals.push({ id: uid(), name, cook, portions, location, expiry_date, comment });
     }
-    closeModal();
-    if (state.currentTab === 'home') renderHome($('contentArea'));
-    else renderCurrentTab();
-    await saveData(); showToast('Сохранено', 'success');
+    closeModal(); renderCurrentTab(); await saveData(); showToast('Сохранено', 'success');
 }
 async function decrementReadyMeal(id) {
     const m = state.data.ready_meals.find(x => x.id === id);
@@ -1019,20 +1216,59 @@ async function decrementReadyMeal(id) {
     } else {
         showToast('Осталось: ' + m.portions);
     }
-    renderHome($('contentArea'));
-    await saveData();
+    renderCurrentTab(); await saveData();
 }
 async function finishReadyMeal(id) {
     state.data.ready_meals = state.data.ready_meals.filter(x => x.id !== id);
-    renderHome($('contentArea'));
-    await saveData();
+    renderCurrentTab(); await saveData();
     showToast('Блюдо убрано');
+}
+
+// --------- ВКУСЫ И ПРЕДПОЧТЕНИЯ ---------
+function openPrefsModal(id) {
+    let p = null;
+    if (id) {
+        p = (state.data.family_preferences || []).find(x => x.id === id);
+    }
+    p = p || { name: state.userName || '', likes: [], dislikes: [] };
+
+    openModal(modalHeader(id ? 'Изменить предпочтения' : 'Добавить предпочтения') + `
+        <div class="field"><label>Чьё это</label>
+            <input class="input" id="pref_name" placeholder="Имя" value="${escapeHtml(p.name || '')}"></div>
+        <div class="field"><label>Любит (через запятую)</label>
+            <input class="input" id="pref_likes" placeholder="Паста, суши, шоколад" value="${escapeHtml((p.likes || []).join(', '))}"></div>
+        <div class="field"><label>Не ест / Без чего (через запятую)</label>
+            <input class="input" id="pref_dislikes" placeholder="Лук, кинза, острое" value="${escapeHtml((p.dislikes || []).join(', '))}"></div>
+        <div class="modal-actions">
+            ${id ? `<button class="btn btn-danger-ghost" onclick="deletePrefs('${id}')">Удалить</button>` : ''}
+            <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+            <button class="btn btn-primary" onclick="savePrefs('${id || ''}')">Сохранить</button>
+        </div>
+    `);
+    setTimeout(() => $('pref_name') && $('pref_name').focus(), 100);
+}
+async function savePrefs(id) {
+    const name = $('pref_name').value.trim();
+    if (!name) return showToast('Введите имя', 'error');
+    const likes = $('pref_likes').value.split(',').map(s => s.trim()).filter(Boolean);
+    const dislikes = $('pref_dislikes').value.split(',').map(s => s.trim()).filter(Boolean);
+    if (id) {
+        const p = state.data.family_preferences.find(x => x.id === id);
+        if (p) Object.assign(p, { name, likes, dislikes });
+    } else {
+        state.data.family_preferences.push({ id: uid(), name, likes, dislikes });
+    }
+    closeModal(); renderCurrentTab(); await saveData(); showToast('Сохранено', 'success');
+}
+async function deletePrefs(id) {
+    if (!confirm('Удалить эти предпочтения?')) return;
+    state.data.family_preferences = state.data.family_preferences.filter(x => x.id !== id);
+    closeModal(); renderCurrentTab(); await saveData();
 }
 
 // --------- РАСХОД ---------
 function openExpenseModal() {
-    const now = new Date();
-    const defaultDate = now.toISOString().slice(0, 10);
+    const defaultDate = todayISO();
     openModal(modalHeader('Новый расход') + `
         <div class="field"><label>Сумма (₽)</label>
             <input class="input" id="m_exp_amount" type="number" min="0" step="0.01" placeholder="450" inputmode="decimal"></div>
@@ -1066,7 +1302,7 @@ async function deleteExpense(id) {
 }
 
 // ============================================================
-// КОПИРОВАНИЕ КОДА
+// КОПИРОВАНИЕ
 // ============================================================
 async function copyFamilyCode() {
     if (!state.gistId) return;
@@ -1089,11 +1325,16 @@ async function copyFamilyCode() {
 // СТАРТ
 // ============================================================
 async function init() {
-    // Применяем сохранённую тему
     try {
         const savedTheme = localStorage.getItem('famio_theme') || 'choco-home';
         document.body.setAttribute('data-theme', savedTheme);
     } catch (e) {}
+
+    // SVG логотип на экране настройки
+    const setupLogo = $('setupLogo');
+    if (setupLogo) setupLogo.innerHTML = icon('chef', 38);
+
+    hydrateIcons();
 
     try {
         const token = localStorage.getItem(LS_KEYS.token);
@@ -1118,7 +1359,7 @@ async function init() {
         if (typeof initAddons === 'function') initAddons();
     }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && state.gistId) { pullRemote(true); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state.gistId) pullRemote(true); });
 window.addEventListener('load', init);
 </script>
 
