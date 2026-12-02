@@ -362,8 +362,7 @@
         document.head.appendChild(style);
     }
 
-    // ---------- MUTATION OBSERVER ----------
-    function setupObserver() {
+        function setupObserver() {
         let scheduled = false;
         const observer = new MutationObserver(() => {
             if (scheduled) return;
@@ -373,4 +372,36 @@
                 runReplacements();
             });
         });
-        observer.obser
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: false,
+        });
+        return observer;
+    }
+
+    // ---------- ИНИЦИАЛИЗАЦИЯ ----------
+    window.initAddons = function () {
+        try {
+            const saved = localStorage.getItem('famio_theme') || 'choco-home';
+            document.body.setAttribute('data-theme', saved);
+        } catch (e) {}
+
+        injectStyles();
+        runReplacements();
+        setupObserver();
+    };
+
+    window.renderAddons = function () {
+        if (window._famioAddonsTimer) clearTimeout(window._famioAddonsTimer);
+        window._famioAddonsTimer = setTimeout(runReplacements, 50);
+    };
+    window.renderAddonsSummary = window.renderAddons;
+
+    // ---------- АВТОЗАПУСК ----------
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', window.initAddons);
+    } else {
+        window.initAddons();
+    }
+})();
