@@ -154,7 +154,6 @@ function icon(name, size = 20, cls = '') {
     return `<svg class="famio-icon ${cls}" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 }
 
-// Заполнение data-icon="..." элементов
 function hydrateIcons(root) {
     (root || document).querySelectorAll('[data-icon]').forEach(el => {
         if (el.dataset.iconDone === '1') return;
@@ -346,6 +345,10 @@ function saveData() {
     });
     return saveQueue;
 }
+// Экспортируем глобально для addons.js
+window.saveData = saveData;
+window.state = state;
+
 async function pullRemote(silent = true) {
     if (!state.gistId) return;
     try {
@@ -477,7 +480,12 @@ function renderCurrentTab() {
     else if (state.currentTab === 'recipes') renderRecipes(area);
     else if (state.currentTab === 'budget') renderBudget(area);
     hydrateIcons(area);
+    
+    // 👇 ВЫЗОВ УМНОЙ ЛОГИКИ ИЗ addons.js
+    if (typeof window.applyAddons === 'function') window.applyAddons();
 }
+window.renderCurrentTab = renderCurrentTab;
+
 function sectionHeader(title, extra) {
     return `<div class="section-header"><div class="section-title">${title}</div>${extra||''}</div>`;
 }
@@ -504,7 +512,6 @@ function renderHome(area) {
 
     let html = sectionHeader('Обзор');
 
-    // Сводки с SVG-иконками
     html += `<div class="summary-grid">
         <div class="summary-card">
             <div class="summary-icon">${icon('apple', 22)}</div>
@@ -528,7 +535,6 @@ function renderHome(area) {
         </div>
     </div>`;
 
-    // Что покушать
     html += `<div class="ready-meals-block">
         <div class="ready-meals-header">
             <div>
@@ -572,10 +578,18 @@ function renderHome(area) {
     }
     html += `</div></div>`;
 
-    // Что приготовить из запасов
-    html += renderSuggestionBlock(products);
+    // Блок подсказок — заполнится из addons.js
+    html += `<div class="suggestion-block" id="suggestionBlock">
+        <div class="suggestion-header">
+            <div>
+                <div class="suggestion-title">${icon('lightbulb', 20)}<span>Что приготовить из запасов?</span></div>
+                <div class="suggestion-sub">Умные идеи из того, что уже дома</div>
+            </div>
+        </div>
+        <div class="smart-empty">Загрузка идей...</div>
+    </div>`;
 
-    // Вкусы и предпочтения семьи
+    // Блок предпочтений
     html += `<div class="prefs-block">
         <div class="prefs-header">
             <div>
@@ -607,60 +621,6 @@ function renderHome(area) {
     html += `</div>`;
 
     area.innerHTML = html;
-}
-
-function renderSuggestionBlock(products) {
-    // Умная подсказка: что можно приготовить из продуктов с истекающим сроком
-    if (!products.length) {
-        return `<div class="suggestion-block">
-            <div class="suggestion-header">
-                <div class="suggestion-title">${icon('lightbulb', 20)}<span>Что приготовить из запасов?</span></div>
-            </div>
-            <div class="empty-state empty-state-soft">
-                <div class="empty-emoji" data-icon="soup" data-icon-size="44"></div>
-                <div class="empty-title">Добавьте продукты</div>
-                <div class="empty-text">Когда появятся запасы — мы подскажем идеи блюд</div>
-            </div>
-        </div>`;
-    }
-    // Приоритет — продукты, которые скоро испортятся
-    const soon = products
-        .map(p => ({ p, d: daysUntil(p.expiry_date) }))
-        .filter(x => x.d !== null && x.d <= 3)
-        .sort((a, b) => a.d - b.d)
-        .map(x => x.p);
-    const target = soon.length ? soon : products.slice(0, 4);
-    const names = target.map(p => p.name).filter(Boolean).slice(0, 4);
-
-    // Идеи на основе категорий
-    const categories = target.map(p => productIconName(p.name));
-    const ideas = [];
-    if (categories.includes('meat') && categories.includes('pepper')) ideas.push('Быстрое рагу из мяса и овощей');
-    if (categories.includes('egg') && (categories.includes('milk') || categories.includes('bread'))) ideas.push('Нежный омлет или гренки');
-    if (categories.includes('fish')) ideas.push('Запечённая рыба с овощами');
-    if (categories.includes('milk') && categories.includes('bread')) ideas.push('Тёплые тосты с молочным соусом');
-    if (categories.includes('apple')) ideas.push('Шарлотка или яблочный смузи');
-    if (categories.includes('pepper')) ideas.push('Лёгкий овощной салат');
-    if (categories.includes('package') && categories.includes('milk')) ideas.push('Молочная каша на завтрак');
-    if (!ideas.length) ideas.push('Суп из того, что есть', 'Тёплый салат', 'Омлет с начинкой');
-
-    const badge = soon.length
-        ? `<div class="suggestion-badge warn">${icon('clockAlert',14)} Скоро истекает: ${escapeHtml(soon.slice(0,3).map(p => p.name).join(', '))}</div>`
-        : `<div class="suggestion-badge">${icon('sparkles',14)} Идеи из того, что есть</div>`;
-
-    return `<div class="suggestion-block">
-        <div class="suggestion-header">
-            <div>
-                <div class="suggestion-title">${icon('lightbulb', 20)}<span>Что приготовить из запасов?</span></div>
-                <div class="suggestion-sub">Умные идеи из того, что уже дома</div>
-            </div>
-        </div>
-        ${badge}
-        <div class="suggestion-chips">
-            ${ideas.slice(0, 4).map(i => `<div class="suggestion-chip"><span class="suggestion-chip-icon">${icon('chef',14)}</span><span>${escapeHtml(i)}</span></div>`).join('')}
-        </div>
-        ${names.length ? `<div class="suggestion-products">Из продуктов: ${names.map(n => `<span class="pill love">${escapeHtml(n)}</span>`).join('')}</div>` : ''}
-    </div>`;
 }
 
 // --------- ЗАПАСЫ ---------
@@ -710,7 +670,6 @@ function renderShopping(area) {
         ? `<button class="btn btn-ghost btn-small" onclick="clearBought()">Очистить купленное (${boughtCount})</button>`
         : '');
 
-    // Быстрое добавление
     html += `<div class="quick-add-block">
         <div class="quick-add-title">${icon('sparkles',16)}<span>Быстрое добавление</span></div>
         <div class="quick-add-chips">
@@ -738,7 +697,6 @@ function renderShopping(area) {
     area.innerHTML = html;
 }
 async function quickAddItem(name) {
-    // Не дублируем, если уже есть непокупавшееся
     const exists = state.data.shopping_list.some(i => !i.is_bought && (i.name || '').toLowerCase() === name.toLowerCase());
     if (exists) return showToast('Уже в списке');
     state.data.shopping_list.push({ id: uid(), name, is_bought: false });
@@ -755,6 +713,9 @@ function renderRecipes(area) {
         <button class="subtab ${state.recipesSubview === 'recipes' ? 'active' : ''}" onclick="switchRecipeSubview('recipes')">${icon('bookOpen',16)}<span>Рецепты</span></button>
         <button class="subtab ${state.recipesSubview === 'menu' ? 'active' : ''}" onclick="switchRecipeSubview('menu')">${icon('clockAlert',16)}<span>Меню на неделю</span></button>
     </div>`;
+
+    // Сюда addons.js вставит карточку ИИ-Шефа
+    html += `<div id="aiChefAnchor"></div>`;
 
     if (state.recipesSubview === 'menu') {
         html += renderMenuHtml();
@@ -930,6 +891,7 @@ function openProfileModal() {
                 `).join('')}
             </div>
         </div>
+        <div id="aiKeyAnchor"></div>
         <div class="profile-family-info">
             <div class="profile-family-label">Семья</div>
             <div class="profile-family-name">${escapeHtml(state.data.family_name || '—')}</div>
@@ -941,6 +903,7 @@ function openProfileModal() {
         </div>
     `;
     openModal(html);
+    if (typeof window.applyAddonsToProfile === 'function') window.applyAddonsToProfile();
 }
 function selectTheme(id, btn) {
     try { localStorage.setItem('famio_theme', id); } catch (e) {}
@@ -1330,7 +1293,6 @@ async function init() {
         document.body.setAttribute('data-theme', savedTheme);
     } catch (e) {}
 
-    // SVG логотип на экране настройки
     const setupLogo = $('setupLogo');
     if (setupLogo) setupLogo.innerHTML = icon('chef', 38);
 
