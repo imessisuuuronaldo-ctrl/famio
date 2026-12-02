@@ -136,8 +136,13 @@
                     if (file && file.content) {
                         const raw = JSON.parse(file.content);
                         newKeys.forEach(k => {
-                            if (raw[k] !== undefined) base[k] = raw[k];
-                        });
+    if (k === 'family_chat') return; // Чат теперь живёт только в Яндекс Облаке!
+    if (raw[k] !== undefined) base[k] = raw[k];
+});
+if (window.state?.data?.family_chat?.length) {
+    base.family_chat = window.state.data.family_chat;
+}
+
                     }
                 } catch (e) {}
                 newKeys.forEach(k => { if (base[k] === undefined && k !== 'parent_rating') base[k] = []; });
