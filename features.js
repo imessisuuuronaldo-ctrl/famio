@@ -1,6 +1,7 @@
 /* ============================================================
-   famio — features.js (полный апгрейд)
-   Дашборд, Задачи, Фортуна, Штрафы, Отчёт, Желания, Афиша, Чат.
+   famio — features.js (полный апгрейд + чат на Яндекс.Облаке)
+   Дашборд, Задачи, Фортуна, Штрафы, Отчёт, Желания, Афиша,
+   Семейный чат через https://functions.yandexcloud.net
    ============================================================ */
 
 // ============================================================
@@ -75,7 +76,6 @@
         const s = getState();
         if (!s || !s.data) return null;
         const d = s.data;
-        // Инициализация новых полей
         if (!Array.isArray(d.family_members)) d.family_members = [];
         if (!Array.isArray(d.family_tasks)) d.family_tasks = [];
         if (!Array.isArray(d.family_penalties)) d.family_penalties = [];
@@ -121,10 +121,10 @@
     }
 
     // ============================================================
-    // ПЕРЕХВАТ GIST (сохранение новых полей)
+    // ПЕРЕХВАТ GIST: сохраняем новые поля (кроме family_chat — он на сервере)
     // ============================================================
     let origParse = null;
-    let newKeys = ['family_tasks', 'family_wishes', 'family_penalties', 'family_members', 'parent_rating', 'family_events', 'family_chat'];
+    let newKeys = ['family_tasks', 'family_wishes', 'family_penalties', 'family_members', 'parent_rating', 'family_events'];
 
     function installParseHook() {
         if (window.parseGistContent && !window.parseGistContent.__famioWrapped) {
@@ -142,6 +142,8 @@
                 } catch (e) {}
                 newKeys.forEach(k => { if (base[k] === undefined && k !== 'parent_rating') base[k] = []; });
                 if (typeof base.parent_rating !== 'number') base.parent_rating = 100;
+                // family_chat хранится локально + на сервере, Gist его не перетирает
+                if (!Array.isArray(base.family_chat)) base.family_chat = [];
                 return base;
             };
             wrapped.__famioWrapped = true;
@@ -157,65 +159,32 @@
         const style = document.createElement('style');
         style.id = 'famio-features-styles';
         style.textContent = `
-            /* Дашборд семьи */
-            .family-dash {
-                background: var(--card); background-image: var(--card-gradient);
-                border: 1px solid var(--border); border-radius: 20px;
-                padding: 16px; margin-bottom: 14px; position: relative; overflow: hidden;
-            }
-            .family-dash::before {
-                content: ''; position: absolute; inset: 0;
-                background: radial-gradient(circle at 10% 10%, rgba(168,177,142,.15), transparent 60%);
-                pointer-events: none;
-            }
+            .family-dash { background: var(--card); background-image: var(--card-gradient); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 14px; position: relative; overflow: hidden; }
+            .family-dash::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 10% 10%, rgba(168,177,142,.15), transparent 60%); pointer-events: none; }
             .family-dash > * { position: relative; }
             .dash-title { font-size: 15px; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
             .dash-members { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
             .dash-members::-webkit-scrollbar { display: none; }
-            .dash-member {
-                flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
-                width: 64px; text-align: center;
-            }
-            .dash-avatar {
-                width: 42px; height: 42px; border-radius: 50%;
-                background: linear-gradient(135deg, var(--primary), var(--accent));
-                color: var(--bg); font-size: 16px; font-weight: 800;
-                display: flex; align-items: center; justify-content: center;
-                position: relative;
-            }
+            .dash-member { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; text-align: center; }
+            .dash-avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent)); color: var(--bg); font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; position: relative; }
             body[data-theme="warm-home"] .dash-avatar { color: #fff; }
             .dash-avatar.leader { box-shadow: 0 0 0 3px var(--warning); }
             .dash-avatar .crown-icon { position: absolute; top: -8px; right: -6px; color: var(--warning); filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
             .dash-name { font-size: 11px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
             .dash-role { font-size: 9px; color: var(--text-secondary); text-transform: uppercase; font-weight: 800; }
             .dash-points { font-size: 11px; font-weight: 800; color: var(--primary); margin-top: 2px; }
-            .dash-karma {
-                display: flex; justify-content: space-between; align-items: center;
-                background: var(--card-soft); border-radius: 12px; padding: 10px 12px; margin-top: 10px;
-                border: 1px solid var(--border);
-            }
+            .dash-karma { display: flex; justify-content: space-between; align-items: center; background: var(--card-soft); border-radius: 12px; padding: 10px 12px; margin-top: 10px; border: 1px solid var(--border); }
             .dash-karma-label { font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; }
             .dash-karma-value { font-size: 16px; font-weight: 800; color: var(--primary); }
 
-            /* Пилюли-вкладки */
             .home-pills { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
             .home-pills::-webkit-scrollbar { display: none; }
-            .home-pill {
-                flex-shrink: 0; padding: 8px 14px; border-radius: 999px;
-                background: var(--card-soft); border: 1.5px solid var(--border);
-                font-family: inherit; font-size: 13px; font-weight: 700; color: var(--text-secondary);
-                cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-                transition: all .18s ease; position: relative;
-            }
+            .home-pill { flex-shrink: 0; padding: 8px 14px; border-radius: 999px; background: var(--card-soft); border: 1.5px solid var(--border); font-family: inherit; font-size: 13px; font-weight: 700; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .18s ease; position: relative; }
             .home-pill.active { background: var(--primary); border-color: var(--primary); color: var(--bg); }
             body[data-theme="warm-home"] .home-pill.active { color: #fff; }
             .home-pill svg { width: 14px; height: 14px; }
-            .pill-badge {
-                background: var(--danger); color: #fff; font-size: 9px; font-weight: 800;
-                padding: 1px 5px; border-radius: 10px; margin-left: 2px;
-            }
+            .pill-badge { background: var(--danger); color: #fff; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 10px; margin-left: 2px; }
 
-            /* Карточки задач */
             .task-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 10px; box-shadow: var(--shadow); }
             .task-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
             .task-title { font-size: 16px; font-weight: 800; color: var(--text); flex: 1; word-break: break-word; }
@@ -228,19 +197,16 @@
             .task-actions { display: flex; gap: 8px; flex-wrap: wrap; }
             .task-actions .btn { flex: 1; min-width: 110px; padding: 10px; font-size: 13px; border-radius: 12px; }
 
-            /* Шапка раздела */
             .section-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; flex-wrap: wrap; }
             .section-top .section-title { font-size: 18px; font-weight: 800; }
             .section-top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
             .section-top .btn-small { padding: 8px 12px; font-size: 12px; border-radius: 10px; }
 
-            /* Уведомления родителей */
             .parent-notice { background: var(--primary-light); border: 1px solid var(--primary); border-radius: 16px; padding: 14px; margin-bottom: 12px; display: flex; gap: 10px; }
             .parent-notice-icon { color: var(--primary); flex-shrink: 0; }
             .parent-notice-actions { display: flex; gap: 8px; margin-top: 10px; }
             .parent-notice-actions .btn { flex: 1; padding: 8px 10px; font-size: 12px; border-radius: 10px; }
 
-            /* Колесо */
             .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 10px 0; }
             .wheel-container { width: 240px; height: 240px; border-radius: 50%; border: 6px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,.25), inset 0 0 0 4px var(--card-soft); position: relative; overflow: hidden; }
             .wheel-pointer { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--danger); margin-bottom: -10px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.3)); z-index: 5; }
@@ -250,7 +216,6 @@
             .wheel-member.active { background: var(--primary); border-color: var(--primary); color: var(--bg); }
             body[data-theme="warm-home"] .wheel-member.active { color: #fff; }
 
-            /* Желания */
             .wish-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 10px; box-shadow: var(--shadow); }
             .wish-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
             .wish-title { font-size: 16px; font-weight: 800; color: var(--text); flex: 1; }
@@ -263,7 +228,6 @@
             .wish-actions { display: flex; gap: 8px; }
             .wish-actions .btn { flex: 1; padding: 9px 12px; font-size: 12.5px; border-radius: 11px; }
 
-            /* Афиша */
             .event-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
             .event-date { font-size: 12px; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 4px; }
             .event-title { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
@@ -274,7 +238,6 @@
             .idea-variant { display: flex; justify-content: space-between; align-items: center; background: var(--card-soft); padding: 10px; border-radius: 12px; font-size: 13px; }
             .idea-likes { display: flex; align-items: center; gap: 4px; font-weight: 800; color: var(--primary); cursor: pointer; }
 
-            /* Чат */
             .chat-container { display: flex; flex-direction: column; height: calc(100dvh - 280px); background: var(--card); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
             .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
             .chat-bubble { max-width: 80%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.4; position: relative; word-wrap: break-word; }
@@ -290,23 +253,22 @@
             body[data-theme="warm-home"] .chat-btn { color: #fff; }
             .chat-btn.secondary { background: var(--card); color: var(--text-secondary); border: 1px solid var(--border); }
 
-            /* Роли */
             .role-switch { display: flex; gap: 8px; margin-top: 6px; }
             .role-btn { flex: 1; padding: 11px 14px; border-radius: 12px; background: var(--card-soft); border: 1.5px solid var(--border); font-family: inherit; font-size: 13px; font-weight: 700; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all .18s ease; }
             .role-btn.active { background: var(--primary); border-color: var(--primary); color: var(--bg); }
             body[data-theme="warm-home"] .role-btn.active { color: #fff; }
 
-            /* Запасы подвкладки */
             .stocks-subtabs { display: flex; gap: 6px; margin-bottom: 14px; background: var(--card-soft); padding: 4px; border-radius: var(--radius-sm); border: 1px solid var(--border); }
             .stocks-subtab { flex: 1; padding: 10px; text-align: center; font-size: 13px; font-weight: 700; background: transparent; border: none; border-radius: 10px; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
             .stocks-subtab.active { background: var(--card); color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,.15); }
 
-            /* Скрытие дублей заголовков в addons */
             .suggestion-block .suggestion-sub, .suggestion-block .suggestion-badge { display: none !important; }
             .suggestion-block .suggestion-title span { display: none !important; }
             .suggestion-block .suggestion-title::before { content: 'Что приготовить из запасов?'; display: inline-block; font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
             .suggestion-block .suggestion-title svg { display: block; }
             .suggestion-block .suggestion-header { margin-bottom: 10px; }
+
+            .features-empty { padding: 26px 18px; text-align: center; border-radius: 14px; border: 1px dashed var(--border); color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
         `;
         document.head.appendChild(style);
     }
@@ -333,7 +295,7 @@
     }
 
     // ============================================================
-    // 2. ПОДМЕНА РЕНДЕРА: 'shopping' → Дом, 'stocks' → подвкладки
+    // 2. ПОДМЕНА РЕНДЕРА
     // ============================================================
     let origRenderCurrentTab = null;
     let stocksSubview = 'available';
@@ -353,6 +315,10 @@
             origRenderCurrentTab();
             if (s.currentTab === 'stocks') {
                 renderStocksSubtabs($('contentArea'));
+            }
+            // Если ушли с чата — остановим поллинг
+            if (s.currentTab !== 'shopping') {
+                famioChatStopPolling();
             }
         };
         wrapped.__famioFeaturesWrapped = true;
@@ -498,10 +464,17 @@
         if (homeSubview === 'chat') {
             const msgs = $('chatMessages');
             if (msgs) msgs.scrollTop = msgs.scrollHeight;
+            famioChatStartPolling();
+        } else {
+            famioChatStopPolling();
         }
     }
 
-    window.famioHomeSubview = function (view) { homeSubview = view; render(); };
+    window.famioHomeSubview = function (view) {
+        if (view !== 'chat') famioChatStopPolling();
+        homeSubview = view;
+        render();
+    };
 
     // ---------- Дашборд ----------
     function renderDashboard(data, me) {
@@ -1131,8 +1104,89 @@
     };
 
     // ============================================================
-    // 9. ЧАТ
+    // 9. ЧАТ (Яндекс.Облако)
     // ============================================================
+    const CHAT_URL = 'https://functions.yandexcloud.net/d4ede2drahq9o50ks764';
+    let famioChatPollTimer = null;
+    let famioChatLastSig = '';
+
+    async function famioChatPost(payload) {
+        const res = await fetch(CHAT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json().catch(() => ({}));
+    }
+
+    function famioChatRepaint(scrollToBottom = true) {
+        const data = getData();
+        const me = getMe();
+        const wrap = $('chatMessages');
+        if (!data || !wrap) return;
+
+        const chat = (data.family_chat || []).slice(-80);
+        let html = '';
+        if (!chat.length) {
+            html = `<div class="features-empty" style="margin:auto">Напишите первое сообщение!</div>`;
+        } else {
+            chat.forEach(m => {
+                const mine = me && m.author === me.name;
+                const time = new Date(m.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+                html += `<div class="chat-bubble ${mine ? 'mine' : 'other'}">
+                    ${!mine ? `<div class="chat-author">${esc(m.author)}</div>` : ''}
+                    ${m.quote ? `<div class="chat-quote">${esc(m.quote)}</div>` : ''}
+                    ${m.text ? `<div>${esc(m.text)}</div>` : ''}
+                    ${m.image ? `<img class="chat-img" src="${m.image}" alt="photo">` : ''}
+                    <div class="chat-time">${time}</div>
+                </div>`;
+            });
+        }
+        wrap.innerHTML = html;
+        if (scrollToBottom) wrap.scrollTop = wrap.scrollHeight;
+        famioChatLastSig = chat.map(m => m.id + '|' + (m.createdAt || '')).join(',');
+    }
+
+    async function famioChatPull() {
+        const s = getState();
+        if (!s || !s.gistId) return;
+        try {
+            const res = await famioChatPost({ action: 'list', familyId: s.gistId });
+            const incoming = Array.isArray(res.messages) ? res.messages : [];
+            const data = getData();
+            if (!data) return;
+
+            const newSig = incoming.map(m => m.id + '|' + (m.createdAt || '')).join(',');
+            const changed = newSig !== famioChatLastSig;
+
+            data.family_chat = incoming.slice(-80);
+            famioChatLastSig = newSig;
+
+            if (changed && $('chatMessages')) {
+                famioChatRepaint(true);
+            }
+        } catch (e) {
+            console.warn('Chat pull error:', e.message);
+        }
+    }
+
+    function famioChatStartPolling() {
+        famioChatStopPolling();
+        famioChatPull();
+        famioChatPollTimer = setInterval(() => {
+            if (document.hidden) return;
+            famioChatPull();
+        }, 1500);
+    }
+
+    function famioChatStopPolling() {
+        if (famioChatPollTimer) {
+            clearInterval(famioChatPollTimer);
+            famioChatPollTimer = null;
+        }
+    }
+
     function renderChat(data, me) {
         const chat = (data.family_chat || []).slice(-80);
         let html = `<div class="section-top"><div class="section-title">Семейный чат</div></div>
@@ -1167,18 +1221,36 @@
     window.famioChatSend = function () {
         const data = getData(); if (!data) return;
         const me = getMe(); if (!me) return;
+        const s = getState(); if (!s || !s.gistId) return toast('Нет кода семьи', 'error');
+
         const input = $('chatInput');
         const text = input.value.trim();
         if (!text) return;
-        data.family_chat.push({ id: uid(), author: me.name, text, createdAt: new Date().toISOString() });
+
+        const msg = { id: uid(), author: me.name, text, createdAt: new Date().toISOString() };
+        data.family_chat = data.family_chat || [];
+        data.family_chat.push(msg);
         if (data.family_chat.length > 80) data.family_chat = data.family_chat.slice(-80);
+
         input.value = '';
-        saveDataSafe(); render();
+        famioChatRepaint();
+
+        famioChatPost({
+            action: 'send',
+            familyId: s.gistId,
+            message: msg,
+        }).catch(err => {
+            console.error('Chat send error:', err);
+            toast('Не удалось отправить', 'error');
+        });
     };
 
     window.famioChatSendPhoto = function () {
         const file = $('chatFile').files[0];
         if (!file) return;
+        const s = getState(); if (!s || !s.gistId) return toast('Нет кода семьи', 'error');
+        const me = getMe(); if (!me) return;
+
         const reader = new FileReader();
         reader.onload = (ev) => {
             const img = new Image();
@@ -1191,11 +1263,26 @@
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
                 const b64 = canvas.toDataURL('image/jpeg', 0.65);
+
                 const data = getData(); if (!data) return;
-                const me = getMe(); if (!me) return;
-                data.family_chat.push({ id: uid(), author: me.name, image: b64, createdAt: new Date().toISOString() });
+                const msg = { id: uid(), author: me.name, image: b64, createdAt: new Date().toISOString() };
+                data.family_chat = data.family_chat || [];
+                data.family_chat.push(msg);
                 if (data.family_chat.length > 80) data.family_chat = data.family_chat.slice(-80);
-                saveDataSafe(); render();
+
+                famioChatRepaint();
+
+                famioChatPost({
+                    action: 'send',
+                    familyId: s.gistId,
+                    message: msg,
+                }).catch(err => {
+                    console.error('Chat photo error:', err);
+                    toast('Не удалось отправить фото', 'error');
+                });
+
+                const fi = $('chatFile');
+                if (fi) fi.value = '';
             };
             img.src = ev.target.result;
         };
@@ -1230,7 +1317,12 @@
         }
     }
 
-    // Инициализация при загрузке
+    // Остановить опрос чата при уходе со страницы
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) famioChatStopPolling();
+    });
+
+    // Инициализация
     setTimeout(() => {
         injectStyles();
         wrapAddons();
