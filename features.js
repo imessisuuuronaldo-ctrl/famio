@@ -1239,164 +1239,45 @@ function famioChatRepaint(scrollToBottom = true) {
         }
         html += `</div>
             <div class="chat-input-area">
-const CHAT_URL = 'https://functions.yandexcloud.net/d4ede2drahq9o50ks764';
-let famioChatPollTimer = null;
-let famioChatLastSig = '';
+                <input type="file" id="chatFile" accept="image/*" style="display:none" onchange="famioChatSendPhoto()">
+                <button class="chat-btn secondary" onclick="document.getElementById('chatFile').click()">${ic('camera',20)}</button>
+                <input class="chat-input" id="chatInput" placeholder="Сообщение..." onkeydown="if(event.key==='Enter')famioChatSend()">
+                <button class="chat-btn" onclick="famioChatSend()">${ic('send',18)}</button>
+            </div>
+        </div>`;
+        return html;
+    }
 
-async function famioChatPost(payload) {
-    const res = await fetch(CHAT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
+    async function famioChatPost(payload) {
+    const bodyObj = {
         body: JSON.stringify(payload),
-    });
+        isBase64Encoded: false
+    };
 
-    const text = await res.text();
-    if (!res.ok) {
-        throw new Error('HTTP ' + res.status + ': ' + text);
-    }
-
-    let json = JSON.parse(text);
-    if (json.body && typeof json.body === 'string') {
-        try { json = JSON.parse(json.body); } catch (e) {}
-    }
-    return json;
-}
-
-function famioChatRepaint(scrollToBottom = true) {
-    const data = getData();
-    const me = getMe();
-    const wrap = $('chatMessages');
-    if (!data || !wrap) return;
-
-    const chat = (data.family_chat || []).slice(-80);
-    let html = '';
-    if (!chat.length) {
-        html = `<div class="features-empty" style="margin:auto">Напишите первое сообщение!</div>`;
-    } else {
-        chat.forEach(m => {
-            const mine = me && m.author === me.name;
-            const time = new Date(m.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-            html += `<div class="chat-bubble ${mine ? 'mine' : 'other'}">
-                ${!mine ? `<div class="chat-author">${esc(m.author)}</div>` : ''}
-                ${m.quote ? `<div class="chat-quote">${esc(m.quote)}</div>` : ''}
-                ${m.text ? `<div>${esc(m.text)}</div>` : ''}
-                ${m.image ? `<img class="chat-img" src="${m.image}" alt="photo">` : ''}
-                <div class="chat-time">${time}</div>
-            </div>`;
-        });
-    }
-    wrap.innerHTML = html;
-    if (scrollToBottom) wrap.scrollTop = wrap.scrollHeight;
-    famioChatLastSig = chat.map(m => m.id + '|' + (m.createdAt || '')).join(',');
-}
-
-async function famioChatPull() {
-    const s = getState();
-    if (!s || !s.gistId || !$('chatMessages')) return;
     try {
-        const res = await famioChatPost({ action: 'list', familyId: s.gistId });
-        const incoming = Array.isArray(res.messages) ? res.messages : [];
-        const data = getData();
-        if (!data) return;
-
-        if (incoming.length === 0 && (data.family_chat || []).length > 0) {
-            return;
-        }
-
-        const newSig = incoming.map(m => m.id + '|' + (m.createdAt || '')).join(',');
-        const changed = newSig !== famioChatLastSig;
-
-        data.family_chat = incoming.slice(-80);
-        famioChatLastSig = newSig;
-
-        if (changed && $('chatMessages')) {
-            famioChatRepaint(true);
-        }
-    } catch (e) {
-        console.warn('[chat] pull error:', e.message);
-    }
-}
-
-function famioChatStartPolling() {
-    if (famioChatPollTimer) return;
-    famioChatPull();
-    famioChatPollTimer = setInterval(() => {
-        if (document.hidden) return;
-        famioChatPull();
-    }, 1500);
-}
-
-function famioChatStopPolling() {
-    if (famioChatPollTimer) {
-        clearInterval(famioChatPollTimer);
-        famioChatPollTimer = null;
-    }
-}
-
-function renderChat(data, me) {
-    setTimeout(famioChatStartPolling, 50);
-    const chat = (data.family_chat || []).slice(-80);
-    let html = `<div class="section-top"><div class="section-title">Семейный чат</div></div>
-        <div class="chat-container">
-            <div class="chat-messages" id="chatMessages">`;
-    if (!chat.length) {
-        html += `<div class="features-empty" style="margin:auto">Напишите первое сообщение!</div>`;
-    } else {
-        chat.forEach(m => {
-            const mine = me && m.author === me.name;
-            const time = new Date(m.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-            html += `<div class="chat-bubble ${mine ? 'mine' : 'other'}">
-                ${!mine ? `<div class="chat-author">${esc(m.author)}</div>` : ''}
-                ${m.quote ? `<div class="chat-quote">${esc(m.quote)}</div>` : ''}
-                ${m.text ? `<div>${esc(m.text)}</div>` : ''}
-                ${m.image ? `<img class="chat-img" src="${m.image}" alt="photo">` : ''}
-                <div class="chat-time">${time}</div>
-            </div>`;
+        const res = await fetch(CHAT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyObj),
         });
-    }
-    html += `</div>
-        <div class="chat-input-area">
-            <input type="file" id="chatFile" accept="image/*" style="display:none" onchange="famioChatSendPhoto()">
-            <button class="chat-btn secondary" onclick="document.getElementById('chatFile').click()">${ic('camera',20)}</button>
-            <input class="chat-input" id="chatInput" placeholder="Сообщение..." onkeydown="if(event.key==='Enter')famioChatSend()">
-            <button class="chat-btn" onclick="famioChatSend()">${ic('send',18)}</button>
-        </div>
-    </div>`;
-    return html;
-}
-
-window.famioChatSend = function () {
-    const data = getData(); if (!data) return;
-    const me = getMe(); if (!me) return;
-    const s = getState(); if (!s || !s.gistId) return toast('Нет кода семьи', 'error');
-
-    const input = $('chatInput');
-    const text = input.value.trim();
-    if (!text) return;
-
-    const msg = { id: uid(), author: me.name, text, createdAt: new Date().toISOString() };
-    data.family_chat = data.family_chat || [];
-    data.family_chat.push(msg);
-    if (data.family_chat.length > 80) data.family_chat = data.family_chat.slice(-80);
-
-    input.value = '';
-    famioChatRepaint();
-
-    famioChatPost({
-        action: 'send',
-        familyId: s.gistId,
-        message: msg,
-    }).catch(err => {
-        console.error('Chat send error:', err);
-        const wrap = $('chatMessages');
-        if (wrap) {
-            wrap.innerHTML += `<div style="color:red; font-size:12px; padding:10px; background:rgba(255,0,0,0.1); border-radius:8px; margin-top:10px; word-break:break-all;">
-                ОШИБКА ОТПРАВКИ: ${esc(err.message || 'Неизвестная ошибка')}
-            </div>`;
-            wrap.scrollTop = wrap.scrollHeight;
+        
+        const text = await res.text();
+        console.log('[chat] Ответ:', res.status, text);
+        
+        if (!res.ok) {
+            throw new Error('HTTP ' + res.status + ': ' + text);
         }
-    });
-};
+        
+        let json = JSON.parse(text);
+        if (json.body) {
+            try { json = JSON.parse(json.body); } catch(e) {}
+        }
+        return json;
+    } catch (err) {
+        console.error('[chat] POST error:', err);
+        throw err;
+    }
+}
 
 window.famioChatSend = function () {
     const data = getData(); if (!data) return;
