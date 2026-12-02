@@ -614,7 +614,7 @@
     // ============================================================
     const AI_KEY_LS = 'famio_ai_api_key';
     const AI_MODEL = 'google/gemma-3-27b-it:free';
-    const AI_ENDPOINT = 'https://famio-ai.imessisuuuronaldo.workers.dev';
+    const AI_ENDPOINT = 'https://famio-ai.vercel.app/api/chat';
 
     function getAiKey() {
         try { return localStorage.getItem(AI_KEY_LS) || ''; } catch (e) { return ''; }
