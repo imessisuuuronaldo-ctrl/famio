@@ -121,7 +121,7 @@
     }
 
     // ============================================================
-    // ПЕРЕХВАТ GIST: сохраняем новые поля (кроме family_chat — он на сервере)
+    // ПЕРЕХВАТ GIST: сохраняем новые поля
     // ============================================================
     let origParse = null;
     let newKeys = ['family_tasks', 'family_wishes', 'family_penalties', 'family_members', 'parent_rating', 'family_events'];
@@ -142,7 +142,6 @@
                 } catch (e) {}
                 newKeys.forEach(k => { if (base[k] === undefined && k !== 'parent_rating') base[k] = []; });
                 if (typeof base.parent_rating !== 'number') base.parent_rating = 100;
-                // family_chat хранится локально + на сервере, Gist его не перетирает
                 if (!Array.isArray(base.family_chat)) base.family_chat = [];
                 return base;
             };
@@ -316,7 +315,6 @@
             if (s.currentTab === 'stocks') {
                 renderStocksSubtabs($('contentArea'));
             }
-            // Если ушли с чата — остановим поллинг
             if (s.currentTab !== 'shopping') {
                 famioChatStopPolling();
             }
@@ -1111,13 +1109,35 @@
     let famioChatLastSig = '';
 
     async function famioChatPost(payload) {
-        const res = await fetch(CHAT_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
+        // Яндекс.Облако (API Gateway) обычно ждёт тело внутри event.body
+        const wrappedPayload = {
             body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json().catch(() => ({}));
+            isBase64Encoded: false
+        };
+
+        try {
+            const res = await fetch(CHAT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(wrappedPayload),
+            });
+            
+            const text = await res.text();
+
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status + ' ' + text);
+            }
+            
+            // Если сервер вернул JSON строкой внутри body — распаковываем
+            let json = JSON.parse(text);
+            if (json.body) {
+                try { json = JSON.parse(json.body); } catch(e) {}
+            }
+            return json;
+        } catch (err) {
+            console.error('[chat] POST error:', err);
+            throw err;
+        }
     }
 
     function famioChatRepaint(scrollToBottom = true) {
@@ -1157,6 +1177,12 @@
             const data = getData();
             if (!data) return;
 
+            // ⚠️ ЗАЩИТА: если сервер вернул пустой список,
+            // НЕ перезаписываем локальные сообщения
+            if (incoming.length === 0 && (data.family_chat || []).length > 0) {
+                return;
+            }
+
             const newSig = incoming.map(m => m.id + '|' + (m.createdAt || '')).join(',');
             const changed = newSig !== famioChatLastSig;
 
@@ -1167,7 +1193,7 @@
                 famioChatRepaint(true);
             }
         } catch (e) {
-            console.warn('Chat pull error:', e.message);
+            console.warn('[chat] pull error:', e.message);
         }
     }
 
