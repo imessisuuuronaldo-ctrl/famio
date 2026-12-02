@@ -693,7 +693,8 @@ ${dislikes.length ? 'СТРОГО НЕ ИСПОЛЬЗУЙ следующие п�
             const res = await fetch(AI_ENDPOINT, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'text/plain;charset=UTF-8',
+                    'Content-Type': 'application/json',
+
                 },
                 body: JSON.stringify({
                     model: AI_MODEL,
