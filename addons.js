@@ -7,9 +7,6 @@
 (function () {
     'use strict';
 
-    // ============================================================
-    // SVG-ИКОНКИ
-    // ============================================================
     const ICONS = {
         thumbsUp:   '<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z"/>',
         thumbsDown: '<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22h0a3.13 3.13 0 0 1-3-3.88Z"/>',
@@ -37,10 +34,7 @@
     // ============================================================
     // БАЗА РЕЦЕПТОВ (40+)
     // ============================================================
-    // Ингредиенты указываются в нижнем регистре в единственном числе
-    // для упрощённого матчинга с запасами
     const RECIPES_DB = [
-        // ЗАВТРАКИ
         { id:'r01', title:'Омлет с молоком', category:'Завтрак', time:10,
           ingredients:['яйца','молоко','масло','соль'],
           steps:['Взбейте 3 яйца с 100 мл молока и щепоткой соли.','Разогрейте сковороду с маслом, вылейте смесь.','Готовьте 3–4 минуты под крышкой на среднем огне.','Подавайте с зеленью или тостом.'] },
@@ -56,8 +50,6 @@
         { id:'r05', title:'Тост с яйцом и сыром', category:'Завтрак', time:8,
           ingredients:['хлеб','яйца','сыр','масло'],
           steps:['Обжарьте ломтик хлеба на масле.','Сверху положите ломтик сыра, дайте расплавиться.','Сверху — глазунью.','Посолите, поперчите, добавьте зелень.'] },
-
-        // СУПЫ
         { id:'r10', title:'Куриный суп с лапшой', category:'Суп', time:40,
           ingredients:['курица','картофель','морковь','лук','лапша','соль','перец'],
           steps:['Сварите курицу (20–25 мин), снимите пену.','Добавьте нарезанный картофель, тёртую морковь, мелкий лук.','Варите 10 минут.','Добавьте лапшу, варите ещё 3–5 минут.','Посолите, поперчите, добавьте зелень.'] },
@@ -70,8 +62,6 @@
         { id:'r13', title:'Суп-пюре из тыквы', category:'Суп', time:35,
           ingredients:['тыква','картофель','лук','морковь','сливки','соль'],
           steps:['Обжарьте лук и морковь.','Добавьте тыкву и картофель, залейте водой.','Варите 20 мин до мягкости.','Взбейте блендером, добавьте сливки.','Посолите, доведите до кипения.'] },
-
-        // ГОРЯЧЕЕ
         { id:'r20', title:'Макароны с сыром', category:'Горячее', time:15,
           ingredients:['макароны','сыр','масло','соль'],
           steps:['Отварите макароны в подсоленной воде.','Слейте воду, добавьте масло.','Щедро посыпьте тёртым сыром.','Перемешайте и сразу подавайте.'] },
@@ -93,8 +83,6 @@
         { id:'r26', title:'Овощное рагу', category:'Горячее', time:35,
           ingredients:['картофель','морковь','лук','помидор','кабачок','масло','соль'],
           steps:['Нарежьте овощи кубиками.','Обжарьте лук и морковь.','Добавьте картофель, кабачок, помидор.','Тушите под крышкой 20 минут, посолите.'] },
-
-        // САЛАТЫ
         { id:'r30', title:'Греческий салат', category:'Салат', time:10,
           ingredients:['огурец','помидор','сыр','маслины','масло'],
           steps:['Нарежьте огурец и помидор крупно.','Добавьте сыр кубиками и маслины.','Заправьте маслом, посолите.'] },
@@ -104,8 +92,6 @@
         { id:'r32', title:'Салат с курицей', category:'Салат', time:20,
           ingredients:['курица','листья салата','помидор','огурец','масло'],
           steps:['Отварите или обжарьте курицу.','Нарежьте овощи и листья.','Смешайте, заправьте маслом.'] },
-
-        // ВЫПЕЧКА
         { id:'r40', title:'Шарлотка с яблоками', category:'Выпечка', time:50,
           ingredients:['яблоко','яйца','мука','сахар','соль'],
           steps:['Взбейте 4 яйца с 200 г сахара.','Добавьте 200 г муки и щепотку соли.','Вылейте половину теста в форму, выложите яблоки, залейте остальным.','Выпекайте 35–40 мин при 180°C.'] },
@@ -115,8 +101,6 @@
         { id:'r42', title:'Банан-хлеб', category:'Выпечка', time:60,
           ingredients:['банан','мука','сахар','яйца','масло','сода'],
           steps:['Разомните 2–3 спелых банана.','Добавьте 2 яйца, 100 г сахара, 100 г масла.','Всыпьте 200 г муки и 1 ч.л. соды.','Выпекайте 45 мин при 180°C.'] },
-
-        // ДОПОЛНИТЕЛЬНЫЕ
         { id:'r50', title:'Паста с томатами', category:'Горячее', time:20,
           ingredients:['макароны','помидор','чеснок','масло','соль','базилик'],
           steps:['Отварите макароны.','Обжарьте чеснок, добавьте помидоры.','Тушите 10 мин, посолите.','Смешайте с пастой, добавьте базилик.'] },
@@ -147,7 +131,6 @@
         { id:'r59', title:'Сырный суп', category:'Суп', time:30,
           ingredients:['сыр','картофель','морковь','лук','сливки'],
           steps:['Отварите картофель.','Обжарьте лук и морковь.','Добавьте в суп, расплавьте сыр.','Влейте сливки, доведите до кипения.'] },
-
         { id:'r60', title:'Шакшука', category:'Завтрак', time:20,
           ingredients:['яйца','помидор','перец','лук','чеснок','масло'],
           steps:['Обжарьте лук, перец и чеснок.','Добавьте нарезанные помидоры, тушите 8 мин.','Сделайте лунки, вбейте яйца.','Готовьте под крышкой 5 мин.'] },
@@ -178,7 +161,7 @@
     }
     function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
     function toast(msg, type) {
-        if (typeof showToast === 'function') showToast(msg, type);
+        if (typeof window.showToast === 'function') window.showToast(msg, type);
         else console.log('[famio]', msg);
     }
     function normalize(s) {
@@ -186,20 +169,16 @@
             .replace(/ё/g, 'е')
             .replace(/[.,;!?]/g, '');
     }
-    // Сравнение продукта и ингредиента (упрощённое, но с учётом основ)
     function matchIngredient(ingredient, productsList) {
         const ing = normalize(ingredient);
         return productsList.some(p => {
             const n = normalize(p.name || '');
             if (!n) return false;
-            // прямое вхождение
             if (n.includes(ing) || ing.includes(n)) return true;
-            // по основе (первые 4 буквы)
             const base = ing.slice(0, Math.min(4, ing.length));
             return n.startsWith(base);
         });
     }
-    // Совпадает ли ингредиент с дизлайком
     function matchesDislike(ingredient, dislikes) {
         const ing = normalize(ingredient);
         return dislikes.some(d => {
@@ -209,10 +188,7 @@
         });
     }
 
-    // ============================================================
-    // ДОСТУП К state И saveData
-    // ============================================================
-    function getState() { return window.state || window.famioState || null; }
+    function getState() { return window.state || null; }
     function getData() {
         const s = getState();
         return s ? s.data : null;
@@ -235,313 +211,119 @@
         const style = document.createElement('style');
         style.id = 'famio-addons-smart-styles';
         style.textContent = `
-            /* ---------- Плашки подсказок (рецепты) ---------- */
             .smart-suggestion-card {
-                background: var(--card-soft);
-                border: 1px solid var(--border);
-                border-radius: 16px;
-                padding: 14px 16px;
-                margin-bottom: 10px;
+                background: var(--card-soft); border: 1px solid var(--border);
+                border-radius: 16px; padding: 14px 16px; margin-bottom: 10px;
                 transition: transform .15s ease;
             }
             .smart-suggestion-card:active { transform: scale(.995); }
-            .smart-suggestion-top {
-                display: flex;
-                justify-content: space-between;
-                align-items: flex-start;
-                gap: 10px;
-                margin-bottom: 8px;
-            }
-            .smart-suggestion-title {
-                font-size: 15px;
-                font-weight: 800;
-                color: var(--text);
-                line-height: 1.25;
-                flex: 1;
-            }
+            .smart-suggestion-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+            .smart-suggestion-title { font-size: 15px; font-weight: 800; color: var(--text); line-height: 1.25; flex: 1; }
             .smart-suggestion-time {
                 display: inline-flex; align-items: center; gap: 4px;
-                font-size: 11px; font-weight: 700;
-                color: var(--text-secondary);
-                background: var(--card);
-                padding: 4px 9px;
-                border-radius: 999px;
-                flex-shrink: 0;
-                border: 1px solid var(--border);
+                font-size: 11px; font-weight: 700; color: var(--text-secondary);
+                background: var(--card); padding: 4px 9px; border-radius: 999px;
+                flex-shrink: 0; border: 1px solid var(--border);
             }
             .smart-suggestion-time svg { width: 12px; height: 12px; }
-            .smart-suggestion-meta {
-                font-size: 12px;
-                color: var(--text-secondary);
-                margin-bottom: 10px;
-                line-height: 1.4;
-            }
+            .smart-suggestion-meta { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; line-height: 1.4; }
             .smart-suggestion-meta b { color: var(--success); font-weight: 800; }
             .smart-suggestion-meta .missing { color: var(--danger); font-weight: 700; }
-            .smart-suggestion-actions {
-                display: flex; gap: 8px;
-            }
-            .smart-suggestion-actions .btn {
-                flex: 1;
-                padding: 9px 12px;
-                font-size: 12.5px;
-                border-radius: 11px;
-            }
+            .smart-suggestion-actions { display: flex; gap: 8px; }
+            .smart-suggestion-actions .btn { flex: 1; padding: 9px 12px; font-size: 12.5px; border-radius: 11px; }
             .smart-suggestion-actions .btn svg { width: 14px; height: 14px; }
             .smart-empty {
-                background: transparent;
-                border: 1px dashed var(--border);
-                border-radius: 14px;
-                padding: 22px 16px;
-                text-align: center;
-                font-size: 13px;
-                color: var(--text-secondary);
-                line-height: 1.5;
+                background: transparent; border: 1px dashed var(--border);
+                border-radius: 14px; padding: 22px 16px; text-align: center;
+                font-size: 13px; color: var(--text-secondary); line-height: 1.5;
             }
             .smart-match-badge {
                 display: inline-flex; align-items: center; gap: 4px;
-                font-size: 10.5px; font-weight: 800;
-                padding: 3px 8px; border-radius: 999px;
-                background: var(--primary-light); color: var(--primary);
-                margin-left: 6px;
+                font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+                background: var(--primary-light); color: var(--primary); margin-left: 6px;
             }
             .smart-match-badge.full { background: var(--success-light); color: var(--success); }
-            .smart-dislike-warn {
-                display: inline-flex; align-items: center; gap: 4px;
-                font-size: 10.5px; font-weight: 700;
-                padding: 3px 8px; border-radius: 999px;
-                background: var(--danger-light); color: var(--danger);
-                margin-left: 6px;
-            }
-
-            /* ---------- Карточка ИИ-Шефа ---------- */
             .ai-chef-card {
-                background: var(--card);
-                background-image: var(--card-gradient);
-                border: 1px solid var(--border);
-                border-radius: 20px;
-                box-shadow: var(--shadow);
-                padding: 18px;
-                margin-bottom: 18px;
-                position: relative;
-                overflow: hidden;
-                isolation: isolate;
+                background: var(--card); background-image: var(--card-gradient);
+                border: 1px solid var(--border); border-radius: 20px;
+                box-shadow: var(--shadow); padding: 18px; margin-bottom: 18px;
+                position: relative; overflow: hidden; isolation: isolate;
             }
             .ai-chef-card::before {
-                content: '';
-                position: absolute; inset: 0;
+                content: ''; position: absolute; inset: 0;
                 background:
                     radial-gradient(circle at 15% 10%, rgba(168,177,142,0.18), transparent 55%),
                     radial-gradient(circle at 85% 90%, rgba(121,91,69,0.10), transparent 60%);
                 pointer-events: none; z-index: 0;
             }
-            body[data-theme="wine"] .ai-chef-card::before {
-                background:
-                    radial-gradient(circle at 15% 10%, rgba(255,77,121,0.15), transparent 55%),
-                    radial-gradient(circle at 85% 90%, rgba(184,41,82,0.10), transparent 60%);
-            }
-            body[data-theme="cyber-blue"] .ai-chef-card::before {
-                background:
-                    radial-gradient(circle at 15% 10%, rgba(0,216,255,0.14), transparent 55%),
-                    radial-gradient(circle at 85% 90%, rgba(0,144,184,0.10), transparent 60%);
-            }
             .ai-chef-card > * { position: relative; z-index: 1; }
-            .ai-chef-title {
-                display: flex; align-items: center; gap: 8px;
-                font-size: 17px; font-weight: 800;
-                letter-spacing: -0.3px;
-                color: var(--text);
-                margin-bottom: 4px;
-            }
+            .ai-chef-title { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; letter-spacing: -0.3px; color: var(--text); margin-bottom: 4px; }
             .ai-chef-title svg { color: var(--primary); flex-shrink: 0; }
-            .ai-chef-sub {
-                font-size: 12px; color: var(--text-secondary);
-                margin-bottom: 14px; line-height: 1.4;
-                padding-left: 28px;
+            .ai-chef-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 14px; line-height: 1.4; padding-left: 28px; }
+            .ai-chef-input-row { display: flex; flex-direction: column; gap: 8px; }
+            .ai-chef-input-row textarea {
+                width: 100%; padding: 13px 14px; font-size: 14px;
+                border: 1.5px solid var(--border); border-radius: 12px;
+                background: var(--card-soft); color: var(--text); font-family: inherit;
+                resize: none; outline: none; transition: all .18s ease; line-height: 1.4;
             }
-            .ai-chef-input-row {
-                display: flex; flex-direction: column; gap: 8px;
-            }
-            .ai-chef-input-row textarea,
-            .ai-chef-input-row input {
-                width: 100%;
-                padding: 13px 14px;
-                font-size: 14px;
-                border: 1.5px solid var(--border);
-                border-radius: 12px;
-                background: var(--card-soft);
-                color: var(--text);
-                font-family: inherit;
-                resize: none;
-                outline: none;
-                transition: all .18s ease;
-                line-height: 1.4;
-            }
-            .ai-chef-input-row textarea:focus,
-            .ai-chef-input-row input:focus {
-                border-color: var(--primary);
-                background: var(--bg);
-                box-shadow: 0 0 0 4px rgba(101,116,81,0.15);
-            }
-            .ai-chef-status {
-                font-size: 12px;
-                margin-top: 10px;
-                padding: 10px 12px;
-                border-radius: 10px;
-                line-height: 1.4;
-                display: none;
-            }
+            .ai-chef-input-row textarea:focus { border-color: var(--primary); background: var(--bg); box-shadow: 0 0 0 4px rgba(101,116,81,0.15); }
+            .ai-chef-status { font-size: 12px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; line-height: 1.4; display: none; }
             .ai-chef-status.info { background: var(--primary-light); color: var(--primary); display: block; }
             .ai-chef-status.error { background: var(--danger-light); color: var(--danger); display: block; }
             .ai-chef-result {
-                margin-top: 14px;
-                background: var(--card-soft);
-                border: 1px solid var(--border);
-                border-radius: 14px;
-                padding: 14px;
-                font-size: 13.5px;
-                line-height: 1.6;
-                color: var(--text);
-                white-space: pre-wrap;
-                word-break: break-word;
-                max-height: 380px;
-                overflow-y: auto;
+                margin-top: 14px; background: var(--card-soft); border: 1px solid var(--border);
+                border-radius: 14px; padding: 14px; font-size: 13.5px; line-height: 1.6;
+                color: var(--text); white-space: pre-wrap; word-break: break-word;
+                max-height: 380px; overflow-y: auto;
             }
-            .ai-chef-result-actions {
-                display: flex; gap: 8px; margin-top: 12px;
-            }
+            .ai-chef-result-actions { display: flex; gap: 8px; margin-top: 12px; }
             .ai-chef-result-actions .btn { flex: 1; padding: 10px 12px; font-size: 12.5px; border-radius: 11px; }
             .ai-chef-result-actions .btn svg { width: 14px; height: 14px; }
             .ai-chef-spinner {
-                display: inline-block;
-                width: 14px; height: 14px;
-                border: 2px solid rgba(101,116,81,.25);
-                border-top-color: var(--primary);
-                border-radius: 50%;
-                animation: aispin .7s linear infinite;
-                vertical-align: -2px;
-                margin-right: 6px;
+                display: inline-block; width: 14px; height: 14px;
+                border: 2px solid rgba(101,116,81,.25); border-top-color: var(--primary);
+                border-radius: 50%; animation: aispin .7s linear infinite;
+                vertical-align: -2px; margin-right: 6px;
             }
             @keyframes aispin { to { transform: rotate(360deg); } }
-
-            /* ---------- Поле API-ключа в Настройках ---------- */
             .api-key-field { margin-bottom: 14px; }
-            .api-key-field label {
-                display: flex; align-items: center; gap: 6px;
-                font-size: 13px; font-weight: 600;
-                color: var(--text-secondary);
-                margin-bottom: 7px; padding-left: 2px;
-            }
+            .api-key-field label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 7px; padding-left: 2px; }
             .api-key-field label svg { width: 14px; height: 14px; }
             .api-key-field .input { font-family: ui-monospace, monospace; font-size: 13px; }
-            .api-key-hint {
-                font-size: 11px; color: var(--text-muted);
-                margin-top: 6px; line-height: 1.4; padding-left: 2px;
-            }
+            .api-key-hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.4; padding-left: 2px; }
             .api-key-hint a { color: var(--primary); text-decoration: none; font-weight: 700; }
-
-            /* ---------- Модалка рецепта ---------- */
-            .recipe-view-body {
-                font-size: 14px;
-                line-height: 1.65;
-                color: var(--text);
-            }
+            .recipe-view-body { font-size: 14px; line-height: 1.65; color: var(--text); }
             .recipe-view-section { margin-bottom: 16px; }
-            .recipe-view-section:last-child { margin-bottom: 0; }
-            .recipe-view-label {
-                font-size: 11px; font-weight: 800;
-                color: var(--text-secondary);
-                text-transform: uppercase;
-                letter-spacing: 0.6px;
-                margin-bottom: 8px;
-                display: flex; align-items: center; gap: 6px;
-            }
+            .recipe-view-label { font-size: 11px; font-weight: 800; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
             .recipe-view-label svg { width: 14px; height: 14px; color: var(--primary); }
-            .recipe-view-ingredients {
-                display: flex; flex-direction: column; gap: 6px;
-            }
-            .recipe-view-ing {
-                display: flex; align-items: center; gap: 8px;
-                padding: 8px 12px;
-                background: var(--card-soft);
-                border-radius: 10px;
-                font-size: 13.5px;
-                border: 1px solid var(--border);
-            }
+            .recipe-view-ingredients { display: flex; flex-direction: column; gap: 6px; }
+            .recipe-view-ing { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--card-soft); border-radius: 10px; font-size: 13.5px; border: 1px solid var(--border); }
             .recipe-view-ing.have { background: var(--success-light); border-color: transparent; color: var(--success); }
             .recipe-view-ing.missing { background: var(--danger-light); border-color: transparent; color: var(--danger); }
-            .recipe-view-ing-badge {
-                font-size: 10px; font-weight: 800;
-                padding: 2px 7px; border-radius: 999px;
-                background: var(--card);
-                margin-left: auto;
-            }
-            .recipe-view-steps {
-                display: flex; flex-direction: column; gap: 10px;
-                counter-reset: step;
-            }
-            .recipe-view-step {
-                display: flex; gap: 12px;
-                padding: 10px 12px;
-                background: var(--card-soft);
-                border-radius: 12px;
-                border: 1px solid var(--border);
-                font-size: 13.5px;
-                line-height: 1.5;
-            }
-            .recipe-view-step::before {
-                counter-increment: step;
-                content: counter(step);
-                flex-shrink: 0;
-                width: 24px; height: 24px;
-                border-radius: 50%;
-                background: var(--primary);
-                color: #fff;
-                font-size: 12px; font-weight: 800;
-                display: flex; align-items: center; justify-content: center;
-            }
-
-            /* ---------- Кнопка ИИ на Главной ---------- */
+            .recipe-view-ing-badge { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--card); margin-left: auto; }
+            .recipe-view-steps { display: flex; flex-direction: column; gap: 10px; counter-reset: step; }
+            .recipe-view-step { display: flex; gap: 12px; padding: 10px 12px; background: var(--card-soft); border-radius: 12px; border: 1px solid var(--border); font-size: 13.5px; line-height: 1.5; }
+            .recipe-view-step::before { counter-increment: step; content: counter(step); flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
             .ai-quick-btn {
-                display: flex; align-items: center; gap: 10px;
-                width: 100%;
-                padding: 14px 16px;
-                background: var(--card);
-                background-image: var(--card-gradient);
-                border: 1px solid var(--border);
-                border-radius: 16px;
-                box-shadow: var(--shadow);
-                font-family: inherit;
-                font-size: 14px; font-weight: 700;
-                color: var(--text);
-                cursor: pointer;
-                margin-bottom: 16px;
-                transition: all .18s ease;
-                text-align: left;
+                display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 16px;
+                background: var(--card); background-image: var(--card-gradient);
+                border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow);
+                font-family: inherit; font-size: 14px; font-weight: 700; color: var(--text);
+                cursor: pointer; margin-bottom: 16px; transition: all .18s ease; text-align: left;
             }
             .ai-quick-btn:active { transform: scale(.98); }
-            .ai-quick-btn-icon {
-                width: 38px; height: 38px;
-                border-radius: 12px;
-                background: linear-gradient(135deg, var(--primary), var(--accent));
-                color: #fff;
-                display: flex; align-items: center; justify-content: center;
-                flex-shrink: 0;
-            }
+            .ai-quick-btn-icon { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
             .ai-quick-btn-text { flex: 1; }
-            .ai-quick-btn-sub {
-                font-size: 11px; color: var(--text-secondary);
-                font-weight: 600; margin-top: 2px;
-            }
+            .ai-quick-btn-sub { font-size: 11px; color: var(--text-secondary); font-weight: 600; margin-top: 2px; }
             .ai-quick-btn svg { flex-shrink: 0; color: var(--text-secondary); }
         `;
         document.head.appendChild(style);
     }
 
     // ============================================================
-    // 1. СИСТЕМА ЛАЙКОВ/ДИЗЛАЙКОВ (расширенная форма предпочтений)
+    // 1. ПРЕДПОЧТЕНИЯ С ЛАЙКАМИ/ДИЗЛАЙКАМИ
     // ============================================================
-    // Перехватываем openPrefsModal, чтобы показать расширенную форму
     function installPrefsHooks() {
         const originalOpen = window.openPrefsModal;
         const originalSave = window.savePrefs;
@@ -570,7 +352,7 @@
                     <button class="btn btn-primary" onclick="savePrefs('${id || ''}')">Сохранить</button>
                 </div>
             `;
-            if (typeof openModal === 'function') openModal(html);
+            if (typeof window.openModal === 'function') window.openModal(html);
             else if (originalOpen) originalOpen(id);
             setTimeout(() => $('pref_name') && $('pref_name').focus(), 100);
         };
@@ -589,7 +371,7 @@
             } else {
                 data.family_preferences.push({ id: uid(), name, likes, dislikes });
             }
-            if (typeof closeModal === 'function') closeModal();
+            if (typeof window.closeModal === 'function') window.closeModal();
             rerender();
             await triggerSave();
             toast('Предпочтения сохранены', 'success');
@@ -630,11 +412,9 @@
         const likes = getAllLikes();
 
         const scored = RECIPES_DB.map(r => {
-            // 1. Проверка на дизлайки — жёсткое исключение
             const hasDislike = r.ingredients.some(ing => matchesDislike(ing, dislikes));
             if (hasDislike) return null;
 
-            // 2. Считаем, сколько ингредиентов уже есть
             const have = [];
             const missing = [];
             r.ingredients.forEach(ing => {
@@ -642,13 +422,10 @@
                 else missing.push(ing);
             });
 
-            // 3. Очки
             let score = have.length * 10;
-            // Бонус за лайки
             r.ingredients.forEach(ing => {
                 if (likes.some(l => normalize(ing).includes(l) || l.includes(normalize(ing)))) score += 5;
             });
-            // Бонус за продукты с истекающим сроком
             have.forEach(ing => {
                 const p = products.find(x => matchIngredient(ing, [x]));
                 if (p && p.expiry_date) {
@@ -658,7 +435,6 @@
                     if (diff >= 0 && diff <= 3) score += 8;
                 }
             });
-            // Бонус за полное совпадение
             if (missing.length === 0) score += 20;
 
             return { recipe: r, have, missing, score };
@@ -668,26 +444,32 @@
         return scored.slice(0, 5);
     }
 
-    // Отрисовка блока «Что приготовить из запасов?»
     function renderSmartSuggestions() {
         const block = document.querySelector('.suggestion-block');
         if (!block) return;
-        const header = block.querySelector('.suggestion-header');
         const data = getData();
         if (!data) return;
 
         const products = data.products || [];
         if (!products.length) {
-            // Оставляем пустое состояние из index.html — оно уже стилизовано
+            block.innerHTML = `
+                <div class="suggestion-header">
+                    <div>
+                        <div class="suggestion-title">${icon('lightbulb',20)}<span>Что приготовить из запасов?</span></div>
+                        <div class="suggestion-sub">Умные идеи из того, что уже дома</div>
+                    </div>
+                </div>
+                <div class="smart-empty">Добавьте продукты, и мы подскажем идеи блюд</div>
+            `;
             return;
         }
 
         const suggestions = suggestRecipes();
         const dislikes = getAllDislikes();
 
-        let html = '';
+        let cardsHtml = '';
         if (!suggestions.length) {
-            html = `<div class="smart-empty">
+            cardsHtml = `<div class="smart-empty">
                 ${icon('chef', 28)}<br>
                 <div style="margin-top:8px;font-weight:700;color:var(--text)">Пока нечего предложить</div>
                 <div style="margin-top:4px">Добавьте продукты или уберите дизлайки — и мы найдём идеи</div>
@@ -701,7 +483,7 @@
                 const missingText = allMatch
                     ? `<b>Всё есть дома!</b>`
                     : `Не хватает: <span class="missing">${s.missing.map(x => escapeHtml(x)).join(', ')}</span>`;
-                html += `<div class="smart-suggestion-card">
+                cardsHtml += `<div class="smart-suggestion-card">
                     <div class="smart-suggestion-top">
                         <div class="smart-suggestion-title">${escapeHtml(r.title)}
                             <span class="smart-match-badge ${allMatch ? 'full' : ''}">${haveCount}/${total}</span>
@@ -717,60 +499,39 @@
             });
         }
 
-        // Заменяем всё после header
-        block.innerHTML = '';
-        if (header) block.appendChild(header);
-        const wrap = document.createElement('div');
-        wrap.innerHTML = html;
-        block.appendChild(wrap);
-
-        // Обновляем badge над списком
-        const oldBadge = block.querySelector('.suggestion-badge');
-        if (!oldBadge && suggestions.length) {
-            const badge = document.createElement('div');
-            badge.className = 'suggestion-badge';
-            const soon = products.filter(p => {
-                if (!p.expiry_date) return false;
-                const today = new Date(); today.setHours(0,0,0,0);
-                const d = new Date(p.expiry_date + 'T00:00:00');
-                const diff = Math.round((d - today) / 86400000);
-                return diff >= 0 && diff <= 3;
-            });
-            if (soon.length) {
-                badge.classList.add('warn');
-                badge.innerHTML = `${icon('clock',14)} Скоро истекает: ${soon.slice(0,3).map(p => escapeHtml(p.name)).join(', ')}`;
-            } else {
-                badge.innerHTML = `${icon('sparkles',14)} Идеи из того, что есть`;
-            }
-            block.insertBefore(badge, wrap);
-        } else if (oldBadge && suggestions.length) {
-            // Обновим содержимое существующего badge
-            const soon = products.filter(p => {
-                if (!p.expiry_date) return false;
-                const today = new Date(); today.setHours(0,0,0,0);
-                const d = new Date(p.expiry_date + 'T00:00:00');
-                const diff = Math.round((d - today) / 86400000);
-                return diff >= 0 && diff <= 3;
-            });
-            if (soon.length) {
-                oldBadge.classList.add('warn');
-                oldBadge.innerHTML = `${icon('clock',14)} Скоро истекает: ${soon.slice(0,3).map(p => escapeHtml(p.name)).join(', ')}`;
-            } else {
-                oldBadge.classList.remove('warn');
-                oldBadge.innerHTML = `${icon('sparkles',14)} Идеи из того, что есть`;
-            }
+        // Собираем баннер
+        const soon = products.filter(p => {
+            if (!p.expiry_date) return false;
+            const today = new Date(); today.setHours(0,0,0,0);
+            const d = new Date(p.expiry_date + 'T00:00:00');
+            const diff = Math.round((d - today) / 86400000);
+            return diff >= 0 && diff <= 3;
+        });
+        let badgeHtml = '';
+        if (soon.length) {
+            badgeHtml = `<div class="suggestion-badge warn">${icon('clock',14)} Скоро истекает: ${soon.slice(0,3).map(p => escapeHtml(p.name)).join(', ')}</div>`;
+        } else {
+            badgeHtml = `<div class="suggestion-badge">${icon('sparkles',14)} Идеи из того, что есть</div>`;
         }
 
-        // Показываем информацию о дизлайках, если они есть
+        let disclaimerHtml = '';
         if (dislikes.length) {
-            const info = document.createElement('div');
-            info.style.cssText = 'font-size:11px;color:var(--text-muted);margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);line-height:1.4';
-            info.innerHTML = `${icon('thumbsDown',12)} Исключены блюда с: ${dislikes.map(d => escapeHtml(d)).join(', ')}`;
-            block.appendChild(info);
+            disclaimerHtml = `<div style="font-size:11px;color:var(--text-muted);margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);line-height:1.4">${icon('thumbsDown',12)} Исключены блюда с: ${dislikes.map(d => escapeHtml(d)).join(', ')}</div>`;
         }
+
+        block.innerHTML = `
+            <div class="suggestion-header">
+                <div>
+                    <div class="suggestion-title">${icon('lightbulb',20)}<span>Что приготовить из запасов?</span></div>
+                    <div class="suggestion-sub">Умные идеи из того, что уже дома</div>
+                </div>
+            </div>
+            ${badgeHtml}
+            ${cardsHtml}
+            ${disclaimerHtml}
+        `;
     }
 
-    // Модалка просмотра рецепта
     window.famioShowRecipe = function (recipeId) {
         const r = RECIPES_DB.find(x => x.id === recipeId);
         if (!r) return;
@@ -817,10 +578,9 @@
                 <button class="btn btn-primary" onclick="famioAddMissingToShopping('${r.id}');closeModal()">${icon('shoppingCart',16)}<span>Добавить недостающее</span></button>
             </div>
         `;
-        if (typeof openModal === 'function') openModal(html);
+        if (typeof window.openModal === 'function') window.openModal(html);
     };
 
-    // Добавление недостающих ингредиентов в покупки
     window.famioAddMissingToShopping = async function (recipeId) {
         const r = RECIPES_DB.find(x => x.id === recipeId);
         if (!r) return;
@@ -863,78 +623,48 @@
         try { if (k) localStorage.setItem(AI_KEY_LS, k); else localStorage.removeItem(AI_KEY_LS); } catch (e) {}
     }
 
-    // Расширяем модалку профиля — добавляем поле API-ключа
-    function installProfileHook() {
-        const originalOpen = window.openProfileModal;
-        if (!originalOpen) return;
-        window.openProfileModal = function () {
-            originalOpen();
-            // Ищем место, куда вставить поле API-ключа — перед блоком family-info
-            setTimeout(() => {
-                const modal = $('modalSheet');
-                if (!modal) return;
-                if (modal.querySelector('.api-key-field')) return;
-                const familyInfo = modal.querySelector('.profile-family-info');
-                const key = getAiKey();
-
-                const block = document.createElement('div');
-                block.className = 'api-key-field';
-                block.innerHTML = `
-                    <label>${icon('key',14)} API-ключ ИИ-Шефа (необязательно)</label>
-                    <input class="input" id="aiKeyInput" type="password" placeholder="sk-or-v1-..." value="${escapeHtml(key)}" autocomplete="off">
-                    <div class="api-key-hint">
-                        Для «ИИ-Шефа». Получить бесплатно:
-                        <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>.
-                        Хранится только на этом устройстве.
-                    </div>
-                `;
-                if (familyInfo && familyInfo.parentNode) {
-                    familyInfo.parentNode.insertBefore(block, familyInfo);
-                } else {
-                    modal.appendChild(block);
-                }
-
-                const input = $('aiKeyInput');
-                if (input) {
-                    input.addEventListener('change', () => setAiKey(input.value.trim()));
-                    input.addEventListener('blur', () => setAiKey(input.value.trim()));
-                }
-            }, 30);
-        };
-    }
-
-    // Карточка ИИ-Шефа на вкладке Рецепты
-    function renderAiChefCard() {
-        const area = $('contentArea');
-        if (!area) return;
-        const state = getState();
-        if (!state || state.currentTab !== 'recipes') return;
-        if (area.querySelector('.ai-chef-card')) return;
-
-        // Вставляем в начало contentArea (после subtabs, если есть)
-        const card = document.createElement('div');
-        card.className = 'ai-chef-card';
-        card.innerHTML = `
-            <div class="ai-chef-title">${icon('sparkles',20)}<span>ИИ-Шеф famio</span></div>
-            <div class="ai-chef-sub">Спросите рецепт — учтём ваши запасы и дизлайки</div>
-            <div class="ai-chef-input-row">
-                <textarea id="aiChefQuery" rows="2" placeholder="Например: как приготовить тонкие блины на молоке..."></textarea>
-                <button class="btn btn-primary" id="aiChefBtn" onclick="famioAskAiChef()">
-                    ${icon('sparkles',16)}<span>Найти рецепт</span>
-                </button>
+    window.applyAddonsToProfile = function () {
+        const anchor = $('aiKeyAnchor');
+        if (!anchor) return;
+        if (anchor.querySelector('.api-key-field')) return;
+        const key = getAiKey();
+        anchor.innerHTML = `
+            <div class="api-key-field">
+                <label>${icon('key',14)} API-ключ ИИ-Шефа (необязательно)</label>
+                <input class="input" id="aiKeyInput" type="password" placeholder="sk-or-v1-..." value="${escapeHtml(key)}" autocomplete="off">
+                <div class="api-key-hint">
+                    Для «ИИ-Шефа». Получить бесплатно:
+                    <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>.
+                    Хранится только на этом устройстве.
+                </div>
             </div>
-            <div class="ai-chef-status" id="aiChefStatus"></div>
-            <div id="aiChefResultWrap"></div>
         `;
-
-        const subtabs = area.querySelector('.subtabs');
-        if (subtabs && subtabs.nextSibling) {
-            area.insertBefore(card, subtabs.nextSibling);
-        } else if (subtabs) {
-            area.appendChild(card);
-        } else {
-            area.insertBefore(card, area.firstChild);
+        const input = $('aiKeyInput');
+        if (input) {
+            input.addEventListener('change', () => setAiKey(input.value.trim()));
+            input.addEventListener('blur', () => setAiKey(input.value.trim()));
         }
+    };
+
+    function renderAiChefCard() {
+        const anchor = $('aiChefAnchor');
+        if (!anchor) return;
+        if (anchor.querySelector('.ai-chef-card')) return;
+
+        anchor.innerHTML = `
+            <div class="ai-chef-card">
+                <div class="ai-chef-title">${icon('sparkles',20)}<span>ИИ-Шеф famio</span></div>
+                <div class="ai-chef-sub">Спросите рецепт — учтём ваши запасы и дизлайки</div>
+                <div class="ai-chef-input-row">
+                    <textarea id="aiChefQuery" rows="2" placeholder="Например: как приготовить тонкие блины на молоке..."></textarea>
+                    <button class="btn btn-primary" id="aiChefBtn" onclick="famioAskAiChef()">
+                        ${icon('sparkles',16)}<span>Найти рецепт</span>
+                    </button>
+                </div>
+                <div class="ai-chef-status" id="aiChefStatus"></div>
+                <div id="aiChefResultWrap"></div>
+            </div>
+        `;
     }
 
     window.famioAskAiChef = async function () {
@@ -1025,7 +755,6 @@ ${dislikes.length ? 'СТРОГО НЕ ИСПОЛЬЗУЙ следующие п�
         const data = getData();
         if (!data) return;
         if (!data.recipes) data.recipes = [];
-        // Пытаемся выделить название из первой строки
         const firstLine = (text || '').split('\n').map(s => s.trim()).find(Boolean) || ('Рецепт: ' + (query || 'ИИ-Шеф'));
         const title = firstLine.length > 60 ? firstLine.slice(0, 60) + '…' : firstLine;
         data.recipes.push({
@@ -1039,14 +768,10 @@ ${dislikes.length ? 'СТРОГО НЕ ИСПОЛЬЗУЙ следующие п�
         toast('Сохранено в книгу рецептов', 'success');
     };
 
-    // Кнопка быстрого вызова ИИ на Главной
     function renderAiQuickButton() {
         const area = $('contentArea');
         if (!area) return;
-        const state = getState();
-        if (!state || state.currentTab !== 'home') return;
         if (area.querySelector('.ai-quick-btn')) return;
-
         const btn = document.createElement('button');
         btn.className = 'ai-quick-btn';
         btn.innerHTML = `
@@ -1058,7 +783,7 @@ ${dislikes.length ? 'СТРОГО НЕ ИСПОЛЬЗУЙ следующие п�
             ${icon('arrowRight',18)}
         `;
         btn.onclick = () => {
-            if (typeof switchMainTab === 'function') switchMainTab('recipes');
+            if (typeof window.switchMainTab === 'function') window.switchMainTab('recipes');
             setTimeout(() => {
                 const card = document.querySelector('.ai-chef-card');
                 if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1066,54 +791,26 @@ ${dislikes.length ? 'СТРОГО НЕ ИСПОЛЬЗУЙ следующие п�
                 if (q) q.focus();
             }, 100);
         };
-
-        // Вставляем в конец contentArea (после блоков)
         area.appendChild(btn);
     }
 
     // ============================================================
-    // МУТАЦИИ И ЖИЗНЕННЫЙ ЦИКЛ
+    // ГЛАВНЫЙ ХУК (вызывается из index.html после каждой отрисовки)
     // ============================================================
-    function afterRender() {
+    window.applyAddons = function () {
         renderSmartSuggestions();
         renderAiChefCard();
         renderAiQuickButton();
-    }
+        if ($('modalSheet') && $('modalSheet').classList.contains('show')) {
+            // если открыта модалка профиля — обновим поле API
+            if ($('aiKeyAnchor')) window.applyAddonsToProfile();
+        }
+    };
 
-    // Перехватываем renderCurrentTab, чтобы после отрисовки добавить наши блоки
-    function installRenderHook() {
-        if (typeof window.renderCurrentTab !== 'function') return;
-        const original = window.renderCurrentTab;
-        window.renderCurrentTab = function () {
-            original();
-            setTimeout(afterRender, 0);
-        };
-    }
-
-    // MutationObserver как страховка (на случай динамических изменений)
-    function setupObserver() {
-        let scheduled = false;
-        const obs = new MutationObserver(() => {
-            if (scheduled) return;
-            scheduled = true;
-            requestAnimationFrame(() => {
-                scheduled = false;
-                afterRender();
-            });
-        });
-        obs.observe(document.body, { childList: true, subtree: true });
-    }
-
-    // ============================================================
-    // ИНИЦИАЛИЗАЦИЯ
-    // ============================================================
     window.initAddons = function () {
         injectStyles();
         installPrefsHooks();
-        installProfileHook();
-        installRenderHook();
-        setupObserver();
-        setTimeout(afterRender, 100);
+        setTimeout(window.applyAddons, 50);
     };
 
     if (document.readyState === 'loading') {
