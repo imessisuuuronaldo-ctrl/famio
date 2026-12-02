@@ -699,3 +699,28 @@ body[data-theme="cyber-blue"] .theme-option.active { color: var(--bg); box-shado
 }
 .profile-family-label { font-size: 11px; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
 .profile-family-name { font-size: 16px; font-weight: 800; margin-top: 4px; }
+/* ============================================================
+   SVG-иконки famio (замена эмодзи)
+   ============================================================ */
+.famio-icon {
+    display: inline-block;
+    vertical-align: middle;
+    color: currentColor;
+    transition: color .18s ease, transform .18s ease, opacity .18s ease;
+    flex-shrink: 0;
+}
+
+/* Нижняя навигация */
+.nav-item .nav-icon { display: flex; align-items: center; justify-content: center; height: 24px; }
+.nav-item .nav-icon svg { width: 22px; height: 22px; display: block; }
+.nav-item.active .nav-icon svg { transform: scale(1.08); }
+
+/* Сводки на Главной */
+.summary-emoji { display: flex; align-items: center; justify-content: center; height: 24px; }
+.summary-emoji svg { width: 22px; height: 22px; display: block; }
+.summary-card.warn .summary-emoji svg { color: var(--warning); }
+.summary-card.accent .summary-emoji svg { color: var(--primary); }
+.summary-card.money .summary-emoji svg { color: var(--success); }
+
+/* Пустые состояния */
+.empty-emoji { display: flex
