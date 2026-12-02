@@ -614,7 +614,8 @@
     // ============================================================
     const AI_KEY_LS = 'famio_ai_api_key';
     const AI_MODEL = 'aliceai-llm';
-    const AI_ENDPOINT = 'https://yandexcloud.net';
+ const AI_ENDPOINT = 'https://functions.yandexcloud.net/d4eojlagviqs4h5133mu';
+
 
     function getAiKey() {
         try { return localStorage.getItem(AI_KEY_LS) || ''; } catch (e) { return ''; }
