@@ -723,4 +723,287 @@ body[data-theme="cyber-blue"] .theme-option.active { color: var(--bg); box-shado
 .summary-card.money .summary-emoji svg { color: var(--success); }
 
 /* Пустые состояния */
-.empty-emoji { display: flex
+.empty-emoji { display: flex; align-items: center; justify-content: center; height: 48px; }
+.empty-emoji svg { width: 44px; height: 44px; display: block; color: var(--text-muted); opacity: .7; }
+
+/* Кнопка настроек в шапке */
+.icon-btn svg { width: 18px; height: 18px; display: block; }
+#profileBtn { display: flex; align-items: center; justify-content: center; }
+
+/* Кнопки действий в карточках */
+.mini-btn svg { display: block; width: 16px; height: 16px; }
+.checkbox svg { display: block; width: 15px; height: 15px; }
+
+/* Иконки продуктов в карточках запасов */
+.item-emoji { display: flex; align-items: center; justify-content: center; }
+.item-emoji svg { width: 24px; height: 24px; display: block; color: var(--primary); }
+
+/* Инлайн-иконки в заголовках и кнопках */
+.famio-inline { display: inline-flex; align-items: center; gap: 6px; }
+.famio-inline svg { flex-shrink: 0; }
+.ready-meals-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.ready-meals-title .famio-inline { display: inline-flex; align-items: center; }
+.ready-meals-title svg { width: 20px; height: 20px; color: var(--primary); }
+
+/* Кнопки с инлайн-иконками */
+.btn .famio-inline svg { width: 16px; height: 16px; }
+.subtab .famio-inline svg { width: 16px; height: 16px; }
+
+/* Кнопки в модалке профиля */
+#modalSheet .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+/* ============================================================
+   SVG-иконки famio
+   ============================================================ */
+.famio-icon { display: inline-block; vertical-align: middle; color: currentColor; flex-shrink: 0; transition: color .18s ease, transform .18s ease; }
+
+.nav-item .nav-icon { display: flex; align-items: center; justify-content: center; height: 24px; }
+.nav-item .nav-icon svg { width: 22px; height: 22px; display: block; }
+.nav-item.active .nav-icon svg { transform: scale(1.08); }
+.nav-item.active .nav-icon { color: var(--primary); }
+
+.summary-icon { display: flex; align-items: center; justify-content: center; height: 24px; }
+.summary-icon svg { width: 22px; height: 22px; display: block; color: var(--text-secondary); }
+.summary-card.warn .summary-icon svg { color: var(--warning); }
+.summary-card.accent .summary-icon svg { color: var(--primary); }
+.summary-card.money .summary-icon svg { color: var(--success); }
+
+.empty-emoji { display: flex; align-items: center; justify-content: center; height: 48px; }
+.empty-emoji svg { width: 44px; height: 44px; display: block; color: var(--text-muted); opacity: .7; }
+
+.icon-btn svg { display: block; }
+#profileBtn { display: flex; align-items: center; justify-content: center; }
+
+.mini-btn svg { display: block; }
+.checkbox svg { display: block; }
+
+.item-emoji { display: flex; align-items: center; justify-content: center; }
+.item-emoji svg { width: 24px; height: 24px; display: block; color: var(--primary); }
+
+.btn svg { flex-shrink: 0; }
+.btn-small svg { width: 14px; height: 14px; }
+.subtab svg { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+.subtab { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+
+/* Заголовки с иконками */
+.ready-meals-title, .suggestion-title, .prefs-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 18px; font-weight: 800; letter-spacing: -0.3px;
+}
+.ready-meals-title svg, .suggestion-title svg, .prefs-title svg { color: var(--primary); }
+.suggestion-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+.suggestion-sub, .prefs-sub { font-size: 12px; color: var(--text-secondary); margin-top: 3px; line-height: 1.4; }
+
+/* Баннер с иконкой */
+.info-banner { display: flex; align-items: flex-start; gap: 10px; }
+.info-banner .banner-icon { flex-shrink: 0; margin-top: 1px; color: var(--primary); }
+.info-banner .banner-icon svg { width: 18px; height: 18px; display: block; }
+
+/* ============================================================
+   Ботанические акварельные подложки на карточках
+   ============================================================ */
+.summary-card,
+.ready-meals-block,
+.suggestion-block,
+.prefs-block,
+.quick-add-block,
+.item-card,
+.recipe-card,
+.meal-day,
+.expense-card,
+.checkbox-item,
+.ready-meal-card {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+.summary-card::before,
+.ready-meals-block::before,
+.suggestion-block::before,
+.prefs-block::before,
+.quick-add-block::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle at 12% 15%, rgba(168, 177, 142, 0.14), transparent 55%),
+        radial-gradient(circle at 88% 85%, rgba(121, 91, 69, 0.10), transparent 60%),
+        radial-gradient(circle at 70% 20%, rgba(101, 116, 81, 0.06), transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+    border-radius: inherit;
+}
+body[data-theme="warm-home"] .summary-card::before,
+body[data-theme="warm-home"] .ready-meals-block::before,
+body[data-theme="warm-home"] .suggestion-block::before,
+body[data-theme="warm-home"] .prefs-block::before,
+body[data-theme="warm-home"] .quick-add-block::before {
+    background:
+        radial-gradient(circle at 12% 15%, rgba(168, 177, 142, 0.25), transparent 55%),
+        radial-gradient(circle at 88% 85%, rgba(121, 91, 69, 0.12), transparent 60%);
+}
+body[data-theme="wine"] .summary-card::before,
+body[data-theme="wine"] .ready-meals-block::before,
+body[data-theme="wine"] .suggestion-block::before,
+body[data-theme="wine"] .prefs-block::before,
+body[data-theme="wine"] .quick-add-block::before {
+    background:
+        radial-gradient(circle at 15% 15%, rgba(255, 77, 121, 0.14), transparent 55%),
+        radial-gradient(circle at 90% 85%, rgba(184, 41, 82, 0.12), transparent 60%);
+}
+body[data-theme="cyber-blue"] .summary-card::before,
+body[data-theme="cyber-blue"] .ready-meals-block::before,
+body[data-theme="cyber-blue"] .suggestion-block::before,
+body[data-theme="cyber-blue"] .prefs-block::before,
+body[data-theme="cyber-blue"] .quick-add-block::before {
+    background:
+        radial-gradient(circle at 15% 15%, rgba(0, 216, 255, 0.12), transparent 55%),
+        radial-gradient(circle at 90% 85%, rgba(0, 144, 184, 0.10), transparent 60%);
+}
+.summary-card > *,
+.ready-meals-block > *,
+.suggestion-block > *,
+.prefs-block > *,
+.quick-add-block > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* ============================================================
+   Блок «Что приготовить из запасов»
+   ============================================================ */
+.suggestion-block {
+    background: var(--card);
+    background-image: var(--card-gradient);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px;
+    margin-bottom: 18px;
+}
+.suggestion-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 700;
+    padding: 6px 12px; border-radius: 20px;
+    background: var(--primary-light); color: var(--primary);
+    margin-bottom: 12px;
+}
+.suggestion-badge.warn {
+    background: var(--warning-light); color: var(--warning);
+}
+.suggestion-badge svg { width: 14px; height: 14px; flex-shrink: 0; }
+.suggestion-chips {
+    display: flex; flex-direction: column; gap: 8px;
+}
+.suggestion-chip {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 14px; font-weight: 600;
+}
+.suggestion-chip-icon { color: var(--primary); display: flex; }
+.suggestion-chip-icon svg { width: 14px; height: 14px; }
+.suggestion-products {
+    margin-top: 12px;
+    font-size: 12px; color: var(--text-secondary);
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+}
+
+/* ============================================================
+   Вкусы и предпочтения
+   ============================================================ */
+.prefs-block {
+    background: var(--card);
+    background-image: var(--card-gradient);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px;
+    margin-bottom: 18px;
+}
+.prefs-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+.prefs-list { display: flex; flex-direction: column; gap: 10px; }
+.pref-card {
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    position: relative;
+}
+.pref-name {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 15px; font-weight: 800;
+    margin-bottom: 10px;
+}
+.pref-name svg { width: 16px; height: 16px; color: var(--primary); }
+.pref-edit { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; }
+.pref-row { margin-bottom: 8px; }
+.pref-row:last-child { margin-bottom: 0; }
+.pref-row-label {
+    font-size: 11px; font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 6px;
+}
+.pref-pills { display: flex; flex-wrap: wrap; gap: 6px; padding-right: 30px; }
+.pill {
+    font-size: 12px; font-weight: 600;
+    padding: 4px 10px; border-radius: 20px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text);
+}
+.pill.love { background: var(--success-light); color: var(--success); border-color: transparent; }
+.pill.avoid { background: var(--danger-light); color: var(--danger); border-color: transparent; }
+body[data-theme="warm-home"] .pill.love { background: #DDE3CD; color: #4F5B3E; }
+body[data-theme="warm-home"] .pill.avoid { background: #F0D4CE; color: #8A4A3D; }
+
+/* ============================================================
+   Быстрое добавление в Покупки
+   ============================================================ */
+.quick-add-block {
+    background: var(--card);
+    background-image: var(--card-gradient);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 14px;
+    margin-bottom: 16px;
+}
+.quick-add-title {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 800;
+    color: var(--text);
+    margin-bottom: 10px;
+    text-transform: uppercase; letter-spacing: 0.4px;
+}
+.quick-add-title svg { color: var(--primary); width: 16px; height: 16px; }
+.quick-add-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 7px 12px;
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    transition: all .15s ease;
+}
+.quick-chip:active { transform: scale(.94); background: var(--primary); color: var(--bg); border-color: var(--primary); }
+body[data-theme="warm-home"] .quick-chip:active { color: #fff; }
+.quick-chip svg { width: 14px; height: 14px; color: var(--primary); }
+.quick-chip:active svg { color: currentColor; }
+
+/* ============================================================
+   Плавные появления карточек
+   ============================================================ */
+.summary-card, .ready-meal-card, .item-card, .recipe-card,
+.meal-day, .expense-card, .checkbox-item, .budget-total-card,
+.pref-card, .suggestion-block, .quick-add-block, .ready-meals-block, .prefs-block {
+    animation: famioPop .28s ease both;
+}
+@keyframes famioPop {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
