@@ -673,13 +673,7 @@
             showAiStatus('Введите запрос', 'error');
             return;
         }
-        const apiKey = getAiKey();
-        if (!apiKey) {
-            showAiStatus('Добавьте API-ключ в Настройках (⚙️)', 'error');
-            return;
-        }
-
-        const data = getData() || {};
+                const data = getData() || {};
         const products = (data.products || []).map(p => p.name).filter(Boolean);
         const dislikes = getAllDislikes();
 
@@ -699,10 +693,7 @@ ${dislikes.length ? 'СТРОГО НЕ ИСПОЛЬЗУЙ следующие п�
             const res = await fetch(AI_ENDPOINT, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + apiKey,
-                    'HTTP-Referer': 'https://famio.app',
-                    'X-Title': 'famio',
+                    'Content-Type': 'text/plain;charset=UTF-8',
                 },
                 body: JSON.stringify({
                     model: AI_MODEL,
@@ -719,6 +710,7 @@ ${dislikes.length ? 'СТРОГО НЕ ИСПОЛЬЗУЙ следующие п�
                 throw new Error('HTTP ' + res.status + ': ' + err.slice(0, 200));
             }
             const json = await res.json();
+
             const text = json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
             if (!text) throw new Error('Пустой ответ');
 
