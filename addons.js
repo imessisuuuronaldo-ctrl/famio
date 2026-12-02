@@ -614,7 +614,7 @@
     // ============================================================
     const AI_KEY_LS = 'famio_ai_api_key';
     const AI_MODEL = 'aliceai-llm';
-    const AI_ENDPOINT = 'https://famio-ai.vercel.app/api/chat';
+    const AI_ENDPOINT = 'https://yandexcloud.net';
 
     function getAiKey() {
         try { return localStorage.getItem(AI_KEY_LS) || ''; } catch (e) { return ''; }
