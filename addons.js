@@ -613,7 +613,7 @@
     // 3. ИИ-ШЕФ
     // ============================================================
     const AI_KEY_LS = 'famio_ai_api_key';
-    const AI_MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
+    const AI_MODEL = 'openrouter/free';
     const AI_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 
     function getAiKey() {
