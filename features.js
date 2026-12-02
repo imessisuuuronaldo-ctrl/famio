@@ -1248,33 +1248,6 @@ function famioChatRepaint(scrollToBottom = true) {
         return html;
     }
 
-    window.famioChatSend = function () {
-        const data = getData(); if (!data) return;
-        const me = getMe(); if (!me) return;
-        const s = getState(); if (!s || !s.gistId) return toast('Нет кода семьи', 'error');
-
-        const input = $('chatInput');
-        const text = input.value.trim();
-        if (!text) return;
-
-        const msg = { id: uid(), author: me.name, text, createdAt: new Date().toISOString() };
-        data.family_chat = data.family_chat || [];
-        data.family_chat.push(msg);
-        if (data.family_chat.length > 80) data.family_chat = data.family_chat.slice(-80);
-
-        input.value = '';
-        famioChatRepaint();
-
-        famioChatPost({
-            action: 'send',
-            familyId: s.gistId,
-            message: msg,
-        }).catch(err => {
-            console.error('Chat send error:', err);
-            toast('Не удалось отправить', 'error');
-        });
-    };
-
     async function famioChatPost(payload) {
     const bodyObj = {
         body: JSON.stringify(payload),
