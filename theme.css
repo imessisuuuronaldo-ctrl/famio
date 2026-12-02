@@ -716,3 +716,22 @@ body[data-theme="cyber-blue"] .theme-option.active { color: var(--bg); box-shado
 }
 .profile-family-label { font-size: 11px; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
 .profile-family-name { font-size: 16px; font-weight: 800; margin-top: 4px; }
+/* Красивые пилюли быстрого добавления в Покупках */
+#quickAddRow, .quick-add-row, .quick-add-tags {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin: 10px 0 14px !important;
+}
+#quickAddRow button, .quick-add-row button, .quick-add-tags button, .quick-chip {
+  background: rgba(101, 116, 81, 0.16) !important;
+  color: var(--text, #EFE6D8) !important;
+  border: 1px solid rgba(168, 177, 142, 0.35) !important;
+  border-radius: 999px !important;
+  padding: 6px 12px !important;
+  font-size: 13px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  cursor: pointer !important;
+}
