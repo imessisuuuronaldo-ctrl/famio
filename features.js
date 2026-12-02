@@ -1161,33 +1161,7 @@ function famioChatRepaint(scrollToBottom = true) {
     famioChatLastSig = chat.map(m => m.id + '|' + (m.createdAt || '')).join(',');
 }
 
-    function famioChatRepaint(scrollToBottom = true) {
-        const data = getData();
-        const me = getMe();
-        const wrap = $('chatMessages');
-        if (!data || !wrap) return;
-
-        const chat = (data.family_chat || []).slice(-80);
-        let html = '';
-        if (!chat.length) {
-            html = `<div class="features-empty" style="margin:auto">Напишите первое сообщение!</div>`;
-        } else {
-            chat.forEach(m => {
-                const mine = me && m.author === me.name;
-                const time = new Date(m.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-                html += `<div class="chat-bubble ${mine ? 'mine' : 'other'}">
-                    ${!mine ? `<div class="chat-author">${esc(m.author)}</div>` : ''}
-                    ${m.quote ? `<div class="chat-quote">${esc(m.quote)}</div>` : ''}
-                    ${m.text ? `<div>${esc(m.text)}</div>` : ''}
-                    ${m.image ? `<img class="chat-img" src="${m.image}" alt="photo">` : ''}
-                    <div class="chat-time">${time}</div>
-                </div>`;
-            });
-        }
-        wrap.innerHTML = html;
-        if (scrollToBottom) wrap.scrollTop = wrap.scrollHeight;
-        famioChatLastSig = chat.map(m => m.id + '|' + (m.createdAt || '')).join(',');
-    }
+    
 
     async function famioChatPull() {
         const s = getState();
