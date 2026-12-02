@@ -1275,49 +1275,70 @@ function famioChatRepaint(scrollToBottom = true) {
         });
     };
 
-    window.famioChatSendPhoto = function () {
-        const file = $('chatFile').files[0];
-        if (!file) return;
-        const s = getState(); if (!s || !s.gistId) return toast('Нет кода семьи', 'error');
-        const me = getMe(); if (!me) return;
-
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-            const img = new Image();
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                const maxW = 600;
-                const scale = Math.min(1, maxW / img.width);
-                canvas.width = img.width * scale;
-                canvas.height = img.height * scale;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                const b64 = canvas.toDataURL('image/jpeg', 0.65);
-
-                const data = getData(); if (!data) return;
-                const msg = { id: uid(), author: me.name, image: b64, createdAt: new Date().toISOString() };
-                data.family_chat = data.family_chat || [];
-                data.family_chat.push(msg);
-                if (data.family_chat.length > 80) data.family_chat = data.family_chat.slice(-80);
-
-                famioChatRepaint();
-
-                famioChatPost({
-                    action: 'send',
-                    familyId: s.gistId,
-                    message: msg,
-                }).catch(err => {
-                    console.error('Chat photo error:', err);
-                    toast('Не удалось отправить фото', 'error');
-                });
-
-                const fi = $('chatFile');
-                if (fi) fi.value = '';
-            };
-            img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+    async function famioChatPost(payload) {
+    const bodyObj = {
+        body: JSON.stringify(payload),
+        isBase64Encoded: false
     };
+
+    try {
+        const res = await fetch(CHAT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyObj),
+        });
+        
+        const text = await res.text();
+        console.log('[chat] Ответ:', res.status, text);
+        
+        if (!res.ok) {
+            throw new Error('HTTP ' + res.status + ': ' + text);
+        }
+        
+        let json = JSON.parse(text);
+        if (json.body) {
+            try { json = JSON.parse(json.body); } catch(e) {}
+        }
+        return json;
+    } catch (err) {
+        console.error('[chat] POST error:', err);
+        throw err;
+    }
+}
+
+window.famioChatSend = function () {
+    const data = getData(); if (!data) return;
+    const me = getMe(); if (!me) return;
+    const s = getState(); if (!s || !s.gistId) return toast('Нет кода семьи', 'error');
+
+    const input = $('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const msg = { id: uid(), author: me.name, text, createdAt: new Date().toISOString() };
+    data.family_chat = data.family_chat || [];
+    data.family_chat.push(msg);
+    if (data.family_chat.length > 80) data.family_chat = data.family_chat.slice(-80);
+
+    input.value = '';
+    famioChatRepaint();
+
+    famioChatPost({
+        action: 'send',
+        familyId: s.gistId,
+        message: msg,
+    }).catch(err => {
+        console.error('Chat send error:', err);
+        // 👇 Выводим ошибку прямо на экран!
+        const wrap = $('chatMessages');
+        if (wrap) {
+            wrap.innerHTML += `<div style="color:red; font-size:12px; padding:10px; background:rgba(255,0,0,0.1); border-radius:8px; margin-top:10px; word-break:break-all;">
+                ОШИБКА ОТПРАВКИ: ${esc(err.message || 'Неизвестная ошибка')}
+            </div>`;
+            wrap.scrollTop = wrap.scrollHeight;
+        }
+    });
+};
 
     // ============================================================
     // 10. ИНТЕГРАЦИЯ С ADDONS
