@@ -1109,20 +1109,29 @@
     let famioChatLastSig = '';
 
     async function famioChatPost(payload) {
+    // Оборачиваем в event.body, как ждёт Яндекс.Облако
+    const bodyObj = {
+        body: JSON.stringify(payload),
+        isBase64Encoded: false
+    };
+
     try {
         const res = await fetch(CHAT_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'text/plain' }, // Отправляем как простой текст, чтобы не было CORS preflight
-            body: JSON.stringify(payload),
+            // Отправляем как application/json, чтобы API Gateway корректно передал body
+            headers: { 'Content-Type': 'application/json' }, 
+            body: JSON.stringify(bodyObj),
         });
         
         const text = await res.text();
+        console.log('[chat] Ответ сервера:', res.status, text);
 
         if (!res.ok) {
             throw new Error('HTTP ' + res.status + ' ' + text);
         }
         
         let json = JSON.parse(text);
+        // Если Яндекс вернул ответ в виде строки внутри json.body — распаковываем
         if (json.body) {
             try { json = JSON.parse(json.body); } catch(e) {}
         }
