@@ -1109,36 +1109,57 @@
     let famioChatLastSig = '';
 
     async function famioChatPost(payload) {
-        // Яндекс.Облако (API Gateway) обычно ждёт тело внутри event.body
-        const wrappedPayload = {
+    try {
+        const res = await fetch(CHAT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' }, // Отправляем как простой текст, чтобы не было CORS preflight
             body: JSON.stringify(payload),
-            isBase64Encoded: false
-        };
+        });
+        
+        const text = await res.text();
 
-        try {
-            const res = await fetch(CHAT_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(wrappedPayload),
-            });
-            
-            const text = await res.text();
-
-            if (!res.ok) {
-                throw new Error('HTTP ' + res.status + ' ' + text);
-            }
-            
-            // Если сервер вернул JSON строкой внутри body — распаковываем
-            let json = JSON.parse(text);
-            if (json.body) {
-                try { json = JSON.parse(json.body); } catch(e) {}
-            }
-            return json;
-        } catch (err) {
-            console.error('[chat] POST error:', err);
-            throw err;
+        if (!res.ok) {
+            throw new Error('HTTP ' + res.status + ' ' + text);
         }
+        
+        let json = JSON.parse(text);
+        if (json.body) {
+            try { json = JSON.parse(json.body); } catch(e) {}
+        }
+        return json;
+    } catch (err) {
+        console.error('[chat] POST error:', err);
+        throw err;
     }
+}
+
+function famioChatRepaint(scrollToBottom = true) {
+    const data = getData();
+    const me = getMe();
+    const wrap = $('chatMessages');
+    if (!data || !wrap) return;
+
+    const chat = (data.family_chat || []).slice(-80);
+    let html = '';
+    if (!chat.length) {
+        html = `<div class="features-empty" style="margin:auto">Напишите первое сообщение!</div>`;
+    } else {
+        chat.forEach(m => {
+            const mine = me && m.author === me.name;
+            const time = new Date(m.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            html += `<div class="chat-bubble ${mine ? 'mine' : 'other'}">
+                ${!mine ? `<div class="chat-author">${esc(m.author)}</div>` : ''}
+                ${m.quote ? `<div class="chat-quote">${esc(m.quote)}</div>` : ''}
+                ${m.text ? `<div>${esc(m.text)}</div>` : ''}
+                ${m.image ? `<img class="chat-img" src="${m.image}" alt="photo">` : ''}
+                <div class="chat-time">${time}</div>
+            </div>`;
+        });
+    }
+    wrap.innerHTML = html;
+    if (scrollToBottom) wrap.scrollTop = wrap.scrollHeight;
+    famioChatLastSig = chat.map(m => m.id + '|' + (m.createdAt || '')).join(',');
+}
 
     function famioChatRepaint(scrollToBottom = true) {
         const data = getData();
