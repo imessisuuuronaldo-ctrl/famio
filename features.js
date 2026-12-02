@@ -1160,33 +1160,31 @@ function famioChatRepaint(scrollToBottom = true) {
     
 
     async function famioChatPull() {
-        const s = getState();
-        if (!s || !s.gistId) return;
-        try {
-            const res = await famioChatPost({ action: 'list', familyId: s.gistId });
-            const incoming = Array.isArray(res.messages) ? res.messages : [];
-            const data = getData();
-            if (!data) return;
+    const s = getState();
+    if (!s || !s.gistId || !$('chatMessages')) return;
+    try {
+        const res = await famioChatPost({ action: 'list', familyId: s.gistId });
+        if (!res || !Array.isArray(res.messages)) return;
+        const incoming = res.messages;
+        const data = getData();
+        if (!data) return;
 
-            // ⚠️ ЗАЩИТА: если сервер вернул пустой список,
-            // НЕ перезаписываем локальные сообщения
-            if (incoming.length === 0 && (data.family_chat || []).length > 0) {
-                return;
-            }
+        // Никогда не затираем сообщения, если сервер прислал меньше сообщений, чем уже есть на экране
+        if (incoming.length === 0 && (data.family_chat || []).length > 0) {
+            return;
+        }
 
-            const newSig = incoming.map(m => m.id + '|' + (m.createdAt || '')).join(',');
-            const changed = newSig !== famioChatLastSig;
-
+        const newSig = incoming.map(m => m.id + '|' + (m.createdAt || '')).join(',');
+        if (newSig !== famioChatLastSig) {
             data.family_chat = incoming.slice(-80);
             famioChatLastSig = newSig;
-
-            if (changed && $('chatMessages')) {
-                famioChatRepaint(true);
-            }
-        } catch (e) {
-            console.warn('[chat] pull error:', e.message);
+            if ($('chatMessages')) famioChatRepaint(true);
         }
+    } catch (e) {
+        console.warn('[chat] pull error:', e.message);
     }
+}
+
 
     function famioChatStartPolling() {
         famioChatStopPolling();
