@@ -6,11 +6,8 @@
 <title>famio — семейный органайзер</title>
 <link rel="stylesheet" href="theme.css">
 </head>
-<body data-theme="warm-home">
+<body data-theme="choco-home">
 <div id="app">
-
-    <!-- Хук для addons.js: шапка с логотипом и переключателем темы -->
-    <div id="addonsHeader" class="addons-header"></div>
 
     <div class="loading-screen" id="loadingScreen">
         <div class="spinner dark"></div>
@@ -64,27 +61,36 @@
     <!-- ГЛАВНЫЙ ЭКРАН -->
     <div class="screen" id="mainScreen">
         <div class="app-header">
-            <div class="header-info">
-                <div class="header-family-name" id="headerFamilyName">Семья</div>
-                <div class="header-greeting" id="headerGreeting">Привет!</div>
+            <div class="header-brand">
+                <span class="header-logo-mark">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M5 19c0-6 4-11 13-12" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                        <path d="M9 15c1.5-1.5 2.5-3 3.5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        <ellipse cx="9.5" cy="12" rx="2.2" ry="1.1" transform="rotate(-35 9.5 12)" fill="currentColor" opacity="0.85"/>
+                        <ellipse cx="11.5" cy="9.5" rx="2" ry="1" transform="rotate(30 11.5 9.5)" fill="currentColor" opacity="0.7"/>
+                        <ellipse cx="16" cy="7.5" rx="2.2" ry="1.1" transform="rotate(55 16 7.5)" fill="currentColor" opacity="0.85"/>
+                    </svg>
+                </span>
+                <div class="header-brand-text">
+                    <div class="header-logo-text">famio</div>
+                    <div class="header-family-name" id="headerFamilyName">Семья</div>
+                </div>
             </div>
-            <div class="header-buttons">
-                <button class="icon-btn" id="copyCodeBtn" onclick="copyFamilyCode()" title="Скопировать код семьи">
-                    <span class="sync-dot" id="syncDot"></span><span>Код</span>
-                </button>
-                <button class="icon-btn logout" onclick="handleLogout()" title="Выйти">🚪</button>
+            <div class="header-right">
+                <div class="header-greeting" id="headerGreeting">Привет!</div>
+                <button class="icon-btn" id="profileBtn" onclick="openProfileModal()" title="Профиль и настройки">⚙️</button>
             </div>
         </div>
-
-        <!-- Хук для addons.js: карточки-сводки -->
-        <div id="addonsSummary" class="addons-summary"></div>
 
         <div class="content-area" id="contentArea"></div>
 
         <button class="fab-add" id="fabAdd" onclick="openAddModal()">+</button>
 
         <div class="bottom-nav">
-            <button class="nav-item active" data-tab="stocks" onclick="switchMainTab('stocks')">
+            <button class="nav-item active" data-tab="home" onclick="switchMainTab('home')">
+                <span class="nav-icon">🏠</span><span class="nav-label">Главная</span>
+            </button>
+            <button class="nav-item" data-tab="stocks" onclick="switchMainTab('stocks')">
                 <span class="nav-icon">📦</span><span class="nav-label">Запасы</span>
             </button>
             <button class="nav-item" data-tab="shopping" onclick="switchMainTab('shopping')">
@@ -93,8 +99,8 @@
             <button class="nav-item" data-tab="recipes" onclick="switchMainTab('recipes')">
                 <span class="nav-icon">🍳</span><span class="nav-label">Рецепты</span>
             </button>
-            <button class="nav-item" data-tab="menu" onclick="switchMainTab('menu')">
-                <span class="nav-icon">📅</span><span class="nav-label">Меню</span>
+            <button class="nav-item" data-tab="budget" onclick="switchMainTab('budget')">
+                <span class="nav-icon">💰</span><span class="nav-label">Бюджет</span>
             </button>
         </div>
     </div>
@@ -107,101 +113,165 @@
 
 <script>
 // ============================================================
-// КОНСТАНТЫ И СОСТОЯНИЕ
+// КОНСТАНТЫ
 // ============================================================
 const LS_KEYS = { token:'famio_token', gistId:'famio_gist_id', userName:'famio_user_name', familyName:'famio_family_name' };
-const DEFAULT_DATA = () => ({ family_name:'', products:[], shopping_list:[], recipes:[], meal_plan:[] });
-const state = { token:null, gistId:null, userName:null, data:DEFAULT_DATA(), currentTab:'stocks', setupMode:'create', busy:false, pollingTimer:null, recipeFilter:null };
+const DEFAULT_DATA = () => ({
+    family_name: '',
+    products: [],
+    shopping_list: [],
+    recipes: [],
+    meal_plan: [],
+    ready_meals: [],
+    expenses: [],
+});
+const state = {
+    token:null, gistId:null, userName:null,
+    data: DEFAULT_DATA(),
+    currentTab: 'home',
+    setupMode: 'create',
+    busy: false,
+    pollingTimer: null,
+    recipeFilter: null,
+    recipesSubview: 'recipes', // 'recipes' | 'menu'
+};
+
 const $ = (id) => document.getElementById(id);
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 let toastTimer = null;
 function showToast(msg, type='') {
     const t = $('toast'); if (!t) return;
-    t.textContent = msg; t.className = 'toast show ' + type;
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
 }
-function showError(id,msg){ const el=$(id); if(!el)return; el.textContent=msg; el.classList.add('show'); }
-function clearError(id){ const el=$(id); if(!el)return; el.textContent=''; el.classList.remove('show'); }
-function setBusy(btnId,busy,text){
-    const btn=$(btnId); if(!btn)return;
-    if(busy){ btn.dataset.orig=btn.innerHTML; btn.innerHTML='<div class="spinner"></div><span>'+(text||'Подождите...')+'</span>'; btn.disabled=true; }
-    else { if(btn.dataset.orig){ btn.innerHTML=btn.dataset.orig; delete btn.dataset.orig; } btn.disabled=false; }
+function showError(id, msg) { const el = $(id); if (!el) return; el.textContent = msg; el.classList.add('show'); }
+function clearError(id) { const el = $(id); if (!el) return; el.textContent = ''; el.classList.remove('show'); }
+function setBusy(btnId, busy, text) {
+    const btn = $(btnId); if (!btn) return;
+    if (busy) {
+        btn.dataset.orig = btn.innerHTML;
+        btn.innerHTML = '<div class="spinner"></div><span>' + (text || 'Подождите...') + '</span>';
+        btn.disabled = true;
+    } else {
+        if (btn.dataset.orig) { btn.innerHTML = btn.dataset.orig; delete btn.dataset.orig; }
+        btn.disabled = false;
+    }
 }
-function hideLoading(){ const l=$('loadingScreen'); if(l){ l.classList.add('hide'); setTimeout(()=>l.remove(),350); } }
-function escapeHtml(s){ if(s==null)return ''; return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function todayISO(){ return new Date().toISOString().slice(0,10); }
-function daysUntil(dateStr){
-    if(!dateStr)return null;
-    const today=new Date(); today.setHours(0,0,0,0);
-    const d=new Date(dateStr+'T00:00:00');
-    if(isNaN(d.getTime()))return null;
-    return Math.round((d-today)/86400000);
+function hideLoading() { const l = $('loadingScreen'); if (l) { l.classList.add('hide'); setTimeout(() => l.remove(), 350); } }
+function escapeHtml(s) { if (s == null) return ''; return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+function daysUntil(dateStr) {
+    if (!dateStr) return null;
+    const today = new Date(); today.setHours(0,0,0,0);
+    const d = new Date(dateStr + 'T00:00:00');
+    if (isNaN(d.getTime())) return null;
+    return Math.round((d - today) / 86400000);
 }
-function expiryClass(dateStr){ const d=daysUntil(dateStr); if(d===null)return ''; if(d<0)return 'expiry-expired'; if(d<=3)return 'expiry-soon'; return 'expiry-ok'; }
-function expiryLabel(dateStr){
-    const d=daysUntil(dateStr); if(d===null)return '';
-    if(d<0)return 'Просрочено '+(-d)+' дн.';
-    if(d===0)return 'Сегодня'; if(d===1)return 'Завтра';
-    if(d<=3)return 'Через '+d+' дн.'; return dateStr;
+function expiryClass(dateStr) { const d = daysUntil(dateStr); if (d === null) return ''; if (d < 0) return 'expiry-expired'; if (d <= 3) return 'expiry-soon'; return 'expiry-ok'; }
+function expiryLabel(dateStr) {
+    const d = daysUntil(dateStr);
+    if (d === null) return '';
+    if (d < 0) return 'Просрочено ' + (-d) + ' дн.';
+    if (d === 0) return 'Сегодня';
+    if (d === 1) return 'Завтра';
+    if (d <= 3) return 'Через ' + d + ' дн.';
+    return dateStr;
+}
+function capitalize(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function greetingByHour() {
+    const h = new Date().getHours();
+    if (h >= 5 && h < 12)  return 'Доброе утро';
+    if (h >= 12 && h < 18) return 'Добрый день';
+    if (h >= 18 && h < 23) return 'Добрый вечер';
+    return 'Доброй ночи';
+}
+function productEmoji(name) {
+    const n = (name || '').toLowerCase();
+    if (/молок|кефир|сливк|йогурт|творог|сыр/.test(n)) return '🥛';
+    if (/мяс|куриц|фарш|колбас|сосис|бекон|ветчин/.test(n)) return '🥩';
+    if (/рыб|лосос|тунец|селед|креветк/.test(n)) return '🐟';
+    if (/хлеб|батон|булк|багет/.test(n)) return '🍞';
+    if (/яблок|банан|апельс|груш|лимон|ягод|малин|клубник/.test(n)) return '🍎';
+    if (/овощ|помидор|огурц|картош|морков|лук|капуст|перец/.test(n)) return '🥕';
+    if (/яйц/.test(n)) return '🥚';
+    if (/масл|маргарин/.test(n)) return '🧈';
+    if (/сахар|соль|мук|круп|рис|греч|макарон/.test(n)) return '🌾';
+    if (/кофе|чай|какао/.test(n)) return '☕';
+    if (/вода|сок|вино|пиво|напит/.test(n)) return '🧃';
+    if (/шокол|конфет|печен|торт|десерт/.test(n)) return '🍫';
+    return '🥫';
 }
 
 // ============================================================
 // GITHUB GIST API
 // ============================================================
 const GIST_FILENAME = 'famio_family.json';
-async function ghApi(path, options={}){
+
+async function ghApi(path, options = {}) {
     const headers = {
-        'Authorization':'Bearer '+state.token,
-        'Accept':'application/vnd.github+json',
-        'X-GitHub-Api-Version':'2022-11-28',
-        ...(options.headers||{}),
+        'Authorization': 'Bearer ' + state.token,
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(options.headers || {}),
     };
-    if(options.body)headers['Content-Type']='application/json';
-    const res = await fetch('https://api.github.com'+path,{...options,headers});
-    if(!res.ok){
-        let detail=''; try{ const j=await res.json(); detail=j.message||JSON.stringify(j); }catch(e){}
-        const err=new Error('GitHub API '+res.status+(detail?': '+detail:''));
-        err.status=res.status; throw err;
+    if (options.body) headers['Content-Type'] = 'application/json';
+    const res = await fetch('https://api.github.com' + path, { ...options, headers });
+    if (!res.ok) {
+        let detail = '';
+        try { const j = await res.json(); detail = j.message || JSON.stringify(j); } catch (e) {}
+        const err = new Error('GitHub API ' + res.status + (detail ? ': ' + detail : ''));
+        err.status = res.status;
+        throw err;
     }
     return res;
 }
-async function createGist(familyName){
-    const initialData=DEFAULT_DATA(); initialData.family_name=familyName;
-    const body={ description:'famio — '+familyName, public:false, files:{ [GIST_FILENAME]:{ content:JSON.stringify(initialData,null,2) } } };
-    const res=await ghApi('/gists',{ method:'POST', body:JSON.stringify(body) });
+async function createGist(familyName) {
+    const initialData = DEFAULT_DATA();
+    initialData.family_name = familyName;
+    const body = {
+        description: 'famio — ' + familyName,
+        public: false,
+        files: { [GIST_FILENAME]: { content: JSON.stringify(initialData, null, 2) } },
+    };
+    const res = await ghApi('/gists', { method: 'POST', body: JSON.stringify(body) });
     return res.json();
 }
-async function getGist(gistId){ const res=await ghApi('/gists/'+gistId,{method:'GET'}); return res.json(); }
-async function updateGist(gistId,data){
-    const body={ files:{ [GIST_FILENAME]:{ content:JSON.stringify(data,null,2) } } };
-    const res=await fetch('https://api.github.com/gists/'+gistId,{
-        method:'PATCH',
-        headers:{
-            'Authorization':'Bearer '+state.token,
-            'Accept':'application/vnd.github+json',
-            'X-GitHub-Api-Version':'2022-11-28',
-            'Content-Type':'application/json',
+async function getGist(gistId) { const res = await ghApi('/gists/' + gistId, { method: 'GET' }); return res.json(); }
+async function updateGist(gistId, data) {
+    const body = { files: { [GIST_FILENAME]: { content: JSON.stringify(data, null, 2) } } };
+    const res = await fetch('https://api.github.com/gists/' + gistId, {
+        method: 'PATCH',
+        headers: {
+            'Authorization': 'Bearer ' + state.token,
+            'Accept': 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            'Content-Type': 'application/json',
         },
-        body:JSON.stringify(body),
+        body: JSON.stringify(body),
     });
-    if(!res.ok){
-        if(res.status===409||res.status===412)throw new Error('CONFLICT');
-        let detail=''; try{ const j=await res.json(); detail=j.message||''; }catch(e){}
-        throw new Error('GitHub API '+res.status+(detail?': '+detail:''));
+    if (!res.ok) {
+        if (res.status === 409 || res.status === 412) throw new Error('CONFLICT');
+        let detail = '';
+        try { const j = await res.json(); detail = j.message || ''; } catch (e) {}
+        throw new Error('GitHub API ' + res.status + (detail ? ': ' + detail : ''));
     }
     return res.json();
 }
-function parseGistContent(gist){
-    const file=gist.files&&gist.files[GIST_FILENAME];
-    if(!file)throw new Error('В гисте нет файла '+GIST_FILENAME);
-    const data=JSON.parse(file.content);
+function parseGistContent(gist) {
+    const file = gist.files && gist.files[GIST_FILENAME];
+    if (!file) throw new Error('В гисте нет файла ' + GIST_FILENAME);
+    const data = JSON.parse(file.content);
     return {
-        family_name:data.family_name||'',
-        products:Array.isArray(data.products)?data.products:[],
-        shopping_list:Array.isArray(data.shopping_list)?data.shopping_list:[],
-        recipes:Array.isArray(data.recipes)?data.recipes:[],
-        meal_plan:Array.isArray(data.meal_plan)?data.meal_plan:[],
+        family_name: data.family_name || '',
+        products: Array.isArray(data.products) ? data.products : [],
+        shopping_list: Array.isArray(data.shopping_list) ? data.shopping_list : [],
+        recipes: Array.isArray(data.recipes) ? data.recipes : [],
+        meal_plan: Array.isArray(data.meal_plan) ? data.meal_plan : [],
+        ready_meals: Array.isArray(data.ready_meals) ? data.ready_meals : [],
+        expenses: Array.isArray(data.expenses) ? data.expenses : [],
     };
 }
 
@@ -209,112 +279,124 @@ function parseGistContent(gist){
 // СИНХРОНИЗАЦИЯ
 // ============================================================
 let saveQueue = Promise.resolve();
-function saveData(){
-    saveQueue=saveQueue.then(async()=>{
-        try{ await updateGist(state.gistId, state.data); setSyncDot(true); }
-        catch(err){
-            console.error('Save error',err);
-            if(err.message==='CONFLICT') await pullRemote();
-            else { setSyncDot(false); showToast('Ошибка сохранения','error'); }
+function saveData() {
+    saveQueue = saveQueue.then(async () => {
+        try { await updateGist(state.gistId, state.data); setSyncDot(true); }
+        catch (err) {
+            console.error('Save error', err);
+            if (err.message === 'CONFLICT') await pullRemote();
+            else { setSyncDot(false); showToast('Ошибка сохранения', 'error'); }
         }
     });
     return saveQueue;
 }
-async function pullRemote(silent=true){
-    if(!state.gistId)return;
-    try{
-        const gist=await getGist(state.gistId);
-        const newData=parseGistContent(gist);
-        const changed=JSON.stringify(newData)!==JSON.stringify(state.data);
-        if(changed){ state.data=newData; renderCurrentTab(); }
+async function pullRemote(silent = true) {
+    if (!state.gistId) return;
+    try {
+        const gist = await getGist(state.gistId);
+        const newData = parseGistContent(gist);
+        const changed = JSON.stringify(newData) !== JSON.stringify(state.data);
+        if (changed) {
+            state.data = newData;
+            if (state.currentTab === 'recipes') renderRecipes($('contentArea'));
+            else renderCurrentTab();
+        }
         setSyncDot(true);
-    }catch(err){
-        console.error('Pull error',err);
+    } catch (err) {
+        console.error('Pull error', err);
         setSyncDot(false);
-        if(!silent)showToast('Не удалось обновить данные','error');
+        if (!silent) showToast('Не удалось обновить данные', 'error');
     }
 }
-function setSyncDot(online){ const dot=$('syncDot'); if(dot)dot.classList.toggle('offline',!online); }
-function startPolling(){ stopPolling(); state.pollingTimer=setInterval(()=>{ if(document.hidden)return; pullRemote(true); },5000); }
-function stopPolling(){ if(state.pollingTimer){ clearInterval(state.pollingTimer); state.pollingTimer=null; } }
+function setSyncDot(online) {
+    // sync-dot больше нет в шапке, оставили как заглушку для совместимости
+}
+function startPolling() { stopPolling(); state.pollingTimer = setInterval(() => { if (document.hidden) return; pullRemote(true); }, 5000); }
+function stopPolling() { if (state.pollingTimer) { clearInterval(state.pollingTimer); state.pollingTimer = null; } }
 
 // ============================================================
 // ЭКРАН НАСТРОЙКИ
 // ============================================================
-function switchSetupTab(mode){
-    state.setupMode=mode;
-    $('tabCreate').classList.toggle('active',mode==='create');
-    $('tabJoin').classList.toggle('active',mode==='join');
-    $('familyNameInput').parentElement.style.display = mode==='create'?'block':'none';
-    $('gistIdField').style.display = mode==='join'?'block':'none';
-    $('setupSubmitText').textContent = mode==='create'?'Создать семью':'Присоединиться';
+function switchSetupTab(mode) {
+    state.setupMode = mode;
+    $('tabCreate').classList.toggle('active', mode === 'create');
+    $('tabJoin').classList.toggle('active', mode === 'join');
+    $('familyNameInput').parentElement.style.display = mode === 'create' ? 'block' : 'none';
+    $('gistIdField').style.display = mode === 'join' ? 'block' : 'none';
+    $('setupSubmitText').textContent = mode === 'create' ? 'Создать семью' : 'Присоединиться';
     clearError('setupError');
 }
-async function handleSetup(event){
+async function handleSetup(event) {
     event.preventDefault();
-    if(state.busy)return;
+    if (state.busy) return;
     clearError('setupError');
-    const name=$('userName').value.trim();
-    const token=$('ghToken').value.trim();
-    if(!name)return showError('setupError','Введите имя');
-    if(!token||!token.startsWith('gh'))return showError('setupError','Введите GitHub токен (ghp_...)');
-    state.busy=true;
-    setBusy('setupSubmitBtn',true,state.setupMode==='create'?'Создаём...':'Подключаемся...');
-    try{
-        state.token=token;
-        const meRes=await fetch('https://api.github.com/user',{headers:{'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'}});
-        if(!meRes.ok)throw new Error('Неверный токен (HTTP '+meRes.status+')');
-        if(state.setupMode==='create'){
-            const familyName=$('familyNameInput').value.trim();
-            if(!familyName)throw new Error('Введите название семьи');
-            const gist=await createGist(familyName);
-            state.gistId=gist.id;
-            state.data=parseGistContent(gist);
+    const name = $('userName').value.trim();
+    const token = $('ghToken').value.trim();
+    if (!name) return showError('setupError', 'Введите имя');
+    if (!token || !token.startsWith('gh')) return showError('setupError', 'Введите GitHub токен (ghp_...)');
+    state.busy = true;
+    setBusy('setupSubmitBtn', true, state.setupMode === 'create' ? 'Создаём...' : 'Подключаемся...');
+    try {
+        state.token = token;
+        const meRes = await fetch('https://api.github.com/user', { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' } });
+        if (!meRes.ok) throw new Error('Неверный токен (HTTP ' + meRes.status + ')');
+        if (state.setupMode === 'create') {
+            const familyName = $('familyNameInput').value.trim();
+            if (!familyName) throw new Error('Введите название семьи');
+            const gist = await createGist(familyName);
+            state.gistId = gist.id;
+            state.data = parseGistContent(gist);
         } else {
-            const gistId=$('gistIdInput').value.trim();
-            if(!gistId)throw new Error('Введите Gist ID');
-            state.gistId=gistId;
-            const gist=await getGist(gistId);
-            const parsed=parseGistContent(gist);
-            if(!parsed.family_name)throw new Error('В гисте нет данных семьи famio');
-            state.data=parsed;
+            const gistId = $('gistIdInput').value.trim();
+            if (!gistId) throw new Error('Введите Gist ID');
+            state.gistId = gistId;
+            const gist = await getGist(gistId);
+            const parsed = parseGistContent(gist);
+            if (!parsed.family_name) throw new Error('В гисте нет данных семьи famio');
+            state.data = parsed;
         }
-        state.userName=name;
+        state.userName = name;
         saveCredentials();
         enterMain();
-        showToast('Готово!','success');
-    }catch(err){
+        showToast('Готово!', 'success');
+    } catch (err) {
         console.error(err);
-        showError('setupError',err.message||'Ошибка');
-    }finally{
-        state.busy=false;
-        setBusy('setupSubmitBtn',false);
+        showError('setupError', err.message || 'Ошибка');
+    } finally {
+        state.busy = false;
+        setBusy('setupSubmitBtn', false);
     }
 }
-function saveCredentials(){
-    try{
-        localStorage.setItem(LS_KEYS.token,state.token);
-        localStorage.setItem(LS_KEYS.gistId,state.gistId);
-        localStorage.setItem(LS_KEYS.userName,state.userName);
-        localStorage.setItem(LS_KEYS.familyName,state.data.family_name||'');
-    }catch(e){}
+function saveCredentials() {
+    try {
+        localStorage.setItem(LS_KEYS.token, state.token);
+        localStorage.setItem(LS_KEYS.gistId, state.gistId);
+        localStorage.setItem(LS_KEYS.userName, state.userName);
+        localStorage.setItem(LS_KEYS.familyName, state.data.family_name || '');
+    } catch (e) {}
 }
-function enterMain(){
-    $('headerFamilyName').textContent=state.data.family_name||'Семья';
-    $('headerGreeting').textContent='Привет, '+state.userName+'!';
-    switchMainTab('stocks');
-    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+function enterMain() {
+    $('headerFamilyName').textContent = state.data.family_name || 'Семья';
+    updateGreeting();
+    switchMainTab('home');
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     $('mainScreen').classList.add('active');
     startPolling();
-    if(typeof renderAddons==='function')renderAddons();
 }
-async function handleLogout(){
+function updateGreeting() {
+    const name = state.userName || '';
+    const greet = greetingByHour();
+    $('headerGreeting').textContent = name ? `${greet}, ${capitalize(name)}!` : `${greet}!`;
+}
+async function handleLogout() {
     stopPolling();
-    state.token=null; state.gistId=null; state.userName=null; state.data=DEFAULT_DATA();
-    Object.values(LS_KEYS).forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
-    $('ghToken').value=''; $('userName').value=''; $('gistIdInput').value=''; $('familyNameInput').value='';
+    state.token = null; state.gistId = null; state.userName = null;
+    state.data = DEFAULT_DATA();
+    Object.values(LS_KEYS).forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    $('ghToken').value = ''; $('userName').value = '';
+    $('gistIdInput').value = ''; $('familyNameInput').value = '';
     switchSetupTab('create');
-    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     $('setupScreen').classList.add('active');
     showToast('Вы вышли');
 }
@@ -322,300 +404,724 @@ async function handleLogout(){
 // ============================================================
 // ГЛАВНЫЙ ЭКРАН — ВКЛАДКИ
 // ============================================================
-function switchMainTab(tab){
-    state.currentTab=tab;
-    document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+function switchMainTab(tab) {
+    state.currentTab = tab;
+    state.recipeFilter = null;
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     renderCurrentTab();
+    updateFabVisibility();
 }
-function renderCurrentTab(){
-    const area=$('contentArea'); if(!area)return;
-    area.scrollTop=0;
-    if(state.currentTab==='stocks')renderStocks(area);
-    else if(state.currentTab==='shopping')renderShopping(area);
-    else if(state.currentTab==='recipes')renderRecipes(area);
-    else if(state.currentTab==='menu')renderMenu(area);
-    if(typeof renderAddons==='function')renderAddons();
+function updateFabVisibility() {
+    const fab = $('fabAdd');
+    if (!fab) return;
+    const show = ['stocks', 'shopping', 'recipes', 'budget'].includes(state.currentTab);
+    fab.style.display = show ? 'flex' : 'none';
+    if (state.currentTab === 'recipes' && state.recipesSubview === 'menu') fab.style.display = 'flex';
 }
-function headerHtml(title){ return `<div class="section-header"><div class="section-title">${title}</div></div>`; }
+function renderCurrentTab() {
+    const area = $('contentArea'); if (!area) return;
+    area.scrollTop = 0;
+    if (state.currentTab === 'home') renderHome(area);
+    else if (state.currentTab === 'stocks') renderStocks(area);
+    else if (state.currentTab === 'shopping') renderShopping(area);
+    else if (state.currentTab === 'recipes') renderRecipes(area);
+    else if (state.currentTab === 'budget') renderBudget(area);
+}
+function sectionHeader(title, extra) {
+    return `<div class="section-header"><div class="section-title">${title}</div>${extra||''}</div>`;
+}
 
-function renderStocks(area){
-    const products=state.data.products;
-    let html=headerHtml('Запасы');
-    if(!products.length){
-        html+=`<div class="empty-state"><div class="empty-emoji">📦</div><div class="empty-title">Пока пусто</div><div class="empty-text">Нажмите «+», чтобы добавить первый продукт</div></div>`;
+// --------- ГЛАВНАЯ ---------
+function renderHome(area) {
+    const d = state.data;
+    const products = d.products || [];
+    const shopping = d.shopping_list || [];
+    const expenses = d.expenses || [];
+    const readyMeals = d.ready_meals || [];
+
+    const expiring = products.filter(p => {
+        const diff = daysUntil(p.expiry_date);
+        return diff !== null && diff >= 0 && diff <= 3;
+    }).length;
+    const toBuy = shopping.filter(i => !i.is_bought).length;
+
+    const now = new Date();
+    const monthKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const monthTotal = expenses
+        .filter(e => (e.date || '').startsWith(monthKey))
+        .reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+
+    let html = sectionHeader('Обзор');
+    html += `<div class="summary-grid">
+        <div class="summary-card"><div class="summary-emoji">📦</div><div class="summary-value">${products.length}</div><div class="summary-label">продуктов дома</div></div>
+        <div class="summary-card ${expiring ? 'warn' : ''}"><div class="summary-emoji">⏳</div><div class="summary-value">${expiring}</div><div class="summary-label">скоро испортятся</div></div>
+        <div class="summary-card ${toBuy ? 'accent' : ''}"><div class="summary-emoji">🛒</div><div class="summary-value">${toBuy}</div><div class="summary-label">в покупках</div></div>
+        <div class="summary-card ${monthTotal ? 'money' : ''}"><div class="summary-emoji">💰</div><div class="summary-value">${monthTotal.toFixed(0)}<span class="summary-unit">₽</span></div><div class="summary-label">за месяц</div></div>
+    </div>`;
+
+    // Что покушать
+    html += `<div class="ready-meals-block">
+        <div class="ready-meals-header">
+            <div>
+                <div class="ready-meals-title">🍽 Что покушать?</div>
+                <div class="ready-meals-sub">Готовые блюда в холодильнике — чтобы не забыть</div>
+            </div>
+            <button class="btn btn-primary btn-small" onclick="openReadyMealModal()">+ Блюдо</button>
+        </div>
+        <div id="readyMealsList">`;
+    if (!readyMeals.length) {
+        html += `<div class="empty-state empty-state-soft">
+            <div class="empty-emoji">🍲</div>
+            <div class="empty-title">Готовых блюд нет</div>
+            <div class="empty-text">Приготовили что-то вкусное и остались порции? Добавьте — и семья не забудет поесть.</div>
+        </div>`;
     } else {
-        const sorted=[...products].sort((a,b)=>{
-            const da=a.expiry_date?(daysUntil(a.expiry_date)??9999):9999;
-            const db=b.expiry_date?(daysUntil(b.expiry_date)??9999):9999;
-            return da-db;
+        const sorted = [...readyMeals].sort((a, b) => {
+            const da = daysUntil(a.expiry_date) ?? 9999;
+            const db = daysUntil(b.expiry_date) ?? 9999;
+            return da - db;
         });
-        sorted.forEach(p=>{
-            const exp=p.expiry_date?`<span class="item-badge ${expiryClass(p.expiry_date)}">${escapeHtml(expiryLabel(p.expiry_date))}</span>`:'';
-            const loc=p.location?`<span class="item-badge loc-${escapeHtml(p.location)}">${escapeHtml(p.location)}</span>`:'';
-            const qty=p.quantity?`<span>${escapeHtml(p.quantity)}</span>`:'';
-            html+=`<div class="item-card"><div class="item-main"><div class="item-title">${escapeHtml(p.name)}</div><div class="item-meta">${loc} ${qty} ${exp}</div></div><div class="item-actions"><button class="mini-btn" onclick="editProduct('${p.id}')">✏️</button><button class="mini-btn danger" onclick="deleteProduct('${p.id}')">🗑️</button></div></div>`;
+        sorted.forEach(m => {
+            const exp = m.expiry_date ? `<span class="item-badge ${expiryClass(m.expiry_date)}">${escapeHtml(expiryLabel(m.expiry_date))}</span>` : '';
+            html += `<div class="ready-meal-card">
+                <div class="ready-meal-top">
+                    <div class="ready-meal-name">${escapeHtml(m.name || 'Без названия')}</div>
+                    <div class="ready-meal-portions">${m.portions || 0}<span>порц.</span></div>
+                </div>
+                <div class="ready-meal-meta">
+                    ${m.cook ? `<span>👩‍🍳 ${escapeHtml(m.cook)}</span>` : ''}
+                    ${m.location ? `<span>📍 ${escapeHtml(m.location)}</span>` : ''}
+                    ${exp}
+                </div>
+                ${m.comment ? `<div class="ready-meal-comment">💬 ${escapeHtml(m.comment)}</div>` : ''}
+                <div class="ready-meal-actions">
+                    <button class="btn btn-secondary btn-small" onclick="decrementReadyMeal('${m.id}')">−1 порция</button>
+                    <button class="btn btn-ghost btn-small" onclick="finishReadyMeal('${m.id}')">Закончилось</button>
+                </div>
+            </div>`;
         });
     }
-    area.innerHTML=html;
+    html += `</div></div>`;
+    area.innerHTML = html;
 }
-function renderShopping(area){
-    const items=state.data.shopping_list;
-    const boughtCount=items.filter(i=>i.is_bought).length;
-    let html=headerHtml('Покупки');
-    if(boughtCount>0){
-        html+=`<div style="margin-bottom:12px;display:flex;justify-content:flex-end"><button class="btn btn-ghost btn-small" onclick="clearBought()">Очистить купленное (${boughtCount})</button></div>`;
-    }
-    if(!items.length){
-        html+=`<div class="empty-state"><div class="empty-emoji">🛒</div><div class="empty-title">Список пуст</div><div class="empty-text">Добавьте товары, которые нужно купить</div></div>`;
+
+// --------- ЗАПАСЫ ---------
+function renderStocks(area) {
+    const products = state.data.products;
+    let html = sectionHeader('Запасы');
+    if (!products.length) {
+        html += `<div class="empty-state"><div class="empty-emoji">📦</div><div class="empty-title">Пока пусто</div><div class="empty-text">Нажмите «+», чтобы добавить первый продукт</div></div>`;
     } else {
-        const unbought=items.filter(i=>!i.is_bought);
-        const bought=items.filter(i=>i.is_bought);
-        [...unbought,...bought].forEach(item=>{
-            html+=`<div class="checkbox-item ${item.is_bought?'bought':''}" onclick="toggleBought('${item.id}')"><div class="checkbox ${item.is_bought?'checked':''}">${item.is_bought?'✓':''}</div><div class="item-main"><div class="item-title">${escapeHtml(item.name)}</div></div><button class="mini-btn danger" onclick="event.stopPropagation();deleteShopItem('${item.id}')">🗑️</button></div>`;
+        const sorted = [...products].sort((a, b) => {
+            const da = a.expiry_date ? (daysUntil(a.expiry_date) ?? 9999) : 9999;
+            const db = b.expiry_date ? (daysUntil(b.expiry_date) ?? 9999) : 9999;
+            return da - db;
+        });
+        sorted.forEach(p => {
+            const exp = p.expiry_date ? `<span class="item-badge ${expiryClass(p.expiry_date)}">${escapeHtml(expiryLabel(p.expiry_date))}</span>` : '';
+            const loc = p.location ? `<span class="item-badge loc-${escapeHtml(p.location)}">${escapeHtml(p.location)}</span>` : '';
+            const qty = p.quantity ? `<span>${escapeHtml(p.quantity)}</span>` : '';
+            html += `<div class="item-card">
+                <div class="item-emoji">${productEmoji(p.name)}</div>
+                <div class="item-main">
+                    <div class="item-title">${escapeHtml(p.name)}</div>
+                    <div class="item-meta">${loc} ${qty} ${exp}</div>
+                </div>
+                <div class="item-actions">
+                    <button class="mini-btn" onclick="editProduct('${p.id}')">✏️</button>
+                    <button class="mini-btn danger" onclick="deleteProduct('${p.id}')">🗑️</button>
+                </div>
+            </div>`;
         });
     }
-    area.innerHTML=html;
+    area.innerHTML = html;
 }
-function renderRecipes(area){
-    const recipes=state.data.recipes;
-    let html=headerHtml('Рецепты');
-    const haveProducts=state.data.products.map(p=>(p.name||'').toLowerCase().trim()).filter(Boolean);
-    if(haveProducts.length>0&&recipes.length>0){
-        html+=`<button class="btn btn-secondary" style="margin-bottom:14px" onclick="openRecipeMatcher()">🍳 Что приготовить из того, что есть дома?</button>`;
-    }
-    if(state.recipeFilter){
-        html+=`<div class="info-banner">Показываем рецепты, для которых хватает продуктов: <b>${state.recipeFilter.length}</b>. <a href="#" onclick="event.preventDefault();state.recipeFilter=null;renderCurrentTab()" class="link-reset">Сбросить</a></div>`;
-    }
-    let list=recipes;
-    if(state.recipeFilter){ const ids=new Set(state.recipeFilter.map(r=>r.id)); list=recipes.filter(r=>ids.has(r.id)); }
-    if(!list.length){
-        html+=`<div class="empty-state"><div class="empty-emoji">🍳</div><div class="empty-title">${state.recipeFilter?'Ничего не нашлось':'Рецептов пока нет'}</div><div class="empty-text">${state.recipeFilter?'Попробуйте сбросить фильтр или добавьте продукты':'Нажмите «+», чтобы добавить первый рецепт'}</div></div>`;
+
+// --------- ПОКУПКИ ---------
+function renderShopping(area) {
+    const items = state.data.shopping_list;
+    const boughtCount = items.filter(i => i.is_bought).length;
+    let html = sectionHeader('Покупки', boughtCount > 0 ? `<button class="btn btn-ghost btn-small" onclick="clearBought()">Очистить купленное (${boughtCount})</button>` : '');
+    if (!items.length) {
+        html += `<div class="empty-state"><div class="empty-emoji">🛒</div><div class="empty-title">Список пуст</div><div class="empty-text">Добавьте товары, которые нужно купить</div></div>`;
     } else {
-        list.forEach(r=>{
-            html+=`<div class="recipe-card"><div class="recipe-row"><div class="recipe-content"><div class="recipe-title">${escapeHtml(r.title)}</div>${r.ingredients?`<div class="recipe-ingredients">🧺 ${escapeHtml(r.ingredients)}</div>`:''}${r.instructions?`<div class="recipe-instructions">${escapeHtml(r.instructions)}</div>`:''}</div><div class="recipe-actions"><button class="mini-btn" onclick="editRecipe('${r.id}')">✏️</button><button class="mini-btn danger" onclick="deleteRecipe('${r.id}')">🗑️</button></div></div></div>`;
+        const unbought = items.filter(i => !i.is_bought);
+        const bought = items.filter(i => i.is_bought);
+        [...unbought, ...bought].forEach(item => {
+            html += `<div class="checkbox-item ${item.is_bought ? 'bought' : ''}" onclick="toggleBought('${item.id}')">
+                <div class="checkbox ${item.is_bought ? 'checked' : ''}">${item.is_bought ? '✓' : ''}</div>
+                <div class="item-main"><div class="item-title">${escapeHtml(item.name)}</div></div>
+                <button class="mini-btn danger" onclick="event.stopPropagation();deleteShopItem('${item.id}')">🗑️</button>
+            </div>`;
         });
     }
-    area.innerHTML=html;
+    area.innerHTML = html;
 }
-function renderMenu(area){
-    const plan=state.data.meal_plan;
-    let html=headerHtml('Меню на неделю');
-    if(!plan.length){
-        html+=`<div class="empty-state"><div class="empty-emoji">📅</div><div class="empty-title">План пуст</div><div class="empty-text">Добавьте блюда в меню на день</div></div>`;
-        area.innerHTML=html; return;
+
+// --------- РЕЦЕПТЫ (с переключателем Меню) ---------
+function renderRecipes(area) {
+    const recipes = state.data.recipes;
+    const haveProducts = state.data.products.map(p => (p.name || '').toLowerCase().trim()).filter(Boolean);
+
+    let html = `<div class="subtabs">
+        <button class="subtab ${state.recipesSubview === 'recipes' ? 'active' : ''}" onclick="switchRecipeSubview('recipes')">📖 Рецепты</button>
+        <button class="subtab ${state.recipesSubview === 'menu' ? 'active' : ''}" onclick="switchRecipeSubview('menu')">📅 Меню на неделю</button>
+    </div>`;
+
+    if (state.recipesSubview === 'menu') {
+        html += renderMenuHtml();
+        area.innerHTML = html;
+        updateFabVisibility();
+        return;
     }
-    const byDate={};
-    plan.forEach(m=>{ const d=m.plan_date||'без даты'; if(!byDate[d])byDate[d]=[]; byDate[d].push(m); });
-    const dates=Object.keys(byDate).sort((a,b)=>a.localeCompare(b));
-    const mealOrder={'Завтрак':0,'Обед':1,'Ужин':2,'Перекус':3};
-    dates.forEach(d=>{
-        const dt=d!=='без даты'?new Date(d+'T00:00:00'):null;
-        const label=dt?dt.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}):'Без даты';
-        const rows=byDate[d].sort((a,b)=>(mealOrder[a.meal_type]??9)-(mealOrder[b.meal_type]??9));
-        html+=`<div class="meal-day"><div class="meal-day-title">${escapeHtml(label)}</div>`;
-        rows.forEach(m=>{
-            html+=`<div class="meal-row"><div class="meal-type">${escapeHtml(m.meal_type||'')}</div><div class="meal-dish ${!m.dish_name?'empty':''}">${escapeHtml(m.dish_name||'не задано')}</div><button class="mini-btn" onclick="editMeal('${m.id}')">✏️</button><button class="mini-btn danger" onclick="deleteMeal('${m.id}')">🗑️</button></div>`;
+
+    html += sectionHeader('Рецепты');
+    if (haveProducts.length > 0 && recipes.length > 0) {
+        html += `<button class="btn btn-secondary" style="margin-bottom:14px" onclick="openRecipeMatcher()">🍳 Что приготовить из того, что есть дома?</button>`;
+    }
+    if (state.recipeFilter) {
+        html += `<div class="info-banner">Показываем рецепты, для которых хватает продуктов: <b>${state.recipeFilter.length}</b>. <a href="#" onclick="event.preventDefault();state.recipeFilter=null;renderCurrentTab()" class="link-reset">Сбросить</a></div>`;
+    }
+    let list = recipes;
+    if (state.recipeFilter) {
+        const ids = new Set(state.recipeFilter.map(r => r.id));
+        list = recipes.filter(r => ids.has(r.id));
+    }
+    if (!list.length) {
+        html += `<div class="empty-state"><div class="empty-emoji">🍳</div><div class="empty-title">${state.recipeFilter ? 'Ничего не нашлось' : 'Рецептов пока нет'}</div><div class="empty-text">${state.recipeFilter ? 'Попробуйте сбросить фильтр или добавьте продукты' : 'Нажмите «+», чтобы добавить первый рецепт'}</div></div>`;
+    } else {
+        list.forEach(r => {
+            html += `<div class="recipe-card">
+                <div class="recipe-row">
+                    <div class="recipe-content">
+                        <div class="recipe-title">${escapeHtml(r.title)}</div>
+                        ${r.ingredients ? `<div class="recipe-ingredients">🧺 ${escapeHtml(r.ingredients)}</div>` : ''}
+                        ${r.instructions ? `<div class="recipe-instructions">${escapeHtml(r.instructions)}</div>` : ''}
+                    </div>
+                    <div class="recipe-actions">
+                        <button class="mini-btn" onclick="editRecipe('${r.id}')">✏️</button>
+                        <button class="mini-btn danger" onclick="deleteRecipe('${r.id}')">🗑️</button>
+                    </div>
+                </div>
+            </div>`;
         });
-        html+=`</div>`;
+    }
+    area.innerHTML = html;
+    updateFabVisibility();
+}
+function switchRecipeSubview(view) {
+    state.recipesSubview = view;
+    renderRecipes($('contentArea'));
+}
+function renderMenuHtml() {
+    const plan = state.data.meal_plan;
+    let html = sectionHeader('Меню на неделю');
+    if (!plan.length) {
+        return html + `<div class="empty-state"><div class="empty-emoji">📅</div><div class="empty-title">План пуст</div><div class="empty-text">Нажмите «+», чтобы добавить блюдо в меню</div></div>`;
+    }
+    const byDate = {};
+    plan.forEach(m => {
+        const d = m.plan_date || 'без даты';
+        if (!byDate[d]) byDate[d] = [];
+        byDate[d].push(m);
     });
-    area.innerHTML=html;
+    const dates = Object.keys(byDate).sort((a, b) => a.localeCompare(b));
+    const mealOrder = { 'Завтрак': 0, 'Обед': 1, 'Ужин': 2, 'Перекус': 3 };
+    dates.forEach(d => {
+        const dt = d !== 'без даты' ? new Date(d + 'T00:00:00') : null;
+        const label = dt ? dt.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Без даты';
+        const rows = byDate[d].sort((a, b) => (mealOrder[a.meal_type] ?? 9) - (mealOrder[b.meal_type] ?? 9));
+        html += `<div class="meal-day"><div class="meal-day-title">${escapeHtml(label)}</div>`;
+        rows.forEach(m => {
+            html += `<div class="meal-row">
+                <div class="meal-type">${escapeHtml(m.meal_type || '')}</div>
+                <div class="meal-dish ${!m.dish_name ? 'empty' : ''}">${escapeHtml(m.dish_name || 'не задано')}</div>
+                <button class="mini-btn" onclick="editMeal('${m.id}')">✏️</button>
+                <button class="mini-btn danger" onclick="deleteMeal('${m.id}')">🗑️</button>
+            </div>`;
+        });
+        html += `</div>`;
+    });
+    return html;
+}
+
+// --------- БЮДЖЕТ ---------
+function renderBudget(area) {
+    const expenses = state.data.expenses || [];
+    const now = new Date();
+    const monthKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const monthExpenses = expenses.filter(e => (e.date || '').startsWith(monthKey));
+    const monthTotal = monthExpenses.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+
+    let html = sectionHeader('Бюджет');
+    html += `<div class="budget-total-card">
+        <div class="budget-total-label">Потрачено за ${now.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</div>
+        <div class="budget-total-value">${monthTotal.toFixed(2)} <span>₽</span></div>
+    </div>`;
+
+    if (!monthExpenses.length) {
+        html += `<div class="empty-state"><div class="empty-emoji">💰</div><div class="empty-title">Расходов нет</div><div class="empty-text">Нажмите «+», чтобы добавить первый расход</div></div>`;
+    } else {
+        const sorted = [...monthExpenses].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        sorted.forEach(e => {
+            const dt = e.date ? new Date(e.date + 'T00:00:00') : null;
+            const dateLabel = dt ? dt.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : '';
+            html += `<div class="expense-card">
+                <div class="expense-main">
+                    <div class="expense-amount">${(parseFloat(e.amount) || 0).toFixed(2)} ₽</div>
+                    <div class="expense-meta">
+                        ${dateLabel ? `<span>📅 ${dateLabel}</span>` : ''}
+                        ${e.buyer ? `<span>👤 ${escapeHtml(e.buyer)}</span>` : ''}
+                        ${e.comment ? `<span>🏪 ${escapeHtml(e.comment)}</span>` : ''}
+                    </div>
+                </div>
+                <button class="mini-btn danger" onclick="deleteExpense('${e.id}')">🗑️</button>
+            </div>`;
+        });
+    }
+
+    // Все расходы за все месяцы (сворачиваемый блок)
+    if (expenses.length > monthExpenses.length) {
+        const others = expenses.filter(e => !(e.date || '').startsWith(monthKey)).length;
+        html += `<div class="hint" style="text-align:center;margin-top:14px">Ещё ${others} расход(ов) за прошлые месяцы</div>`;
+    }
+    area.innerHTML = html;
 }
 
 // ============================================================
 // МОДАЛКИ
 // ============================================================
-function openModal(html){ $('modalSheet').innerHTML=html; $('modalOverlay').classList.add('show'); }
-function closeModal(){ $('modalOverlay').classList.remove('show'); $('modalSheet').innerHTML=''; }
-function modalHeader(title){ return `<div class="modal-header"><div class="modal-title">${escapeHtml(title)}</div><button class="modal-close" onclick="closeModal()">✕</button></div>`; }
-function openAddModal(){
-    if(state.currentTab==='stocks')openProductModal();
-    else if(state.currentTab==='shopping')openShopModal();
-    else if(state.currentTab==='recipes')openRecipeModal();
-    else if(state.currentTab==='menu')openMealModal();
+function openModal(html) { $('modalSheet').innerHTML = html; $('modalOverlay').classList.add('show'); }
+function closeModal() { $('modalOverlay').classList.remove('show'); $('modalSheet').innerHTML = ''; }
+function modalHeader(title) { return `<div class="modal-header"><div class="modal-title">${escapeHtml(title)}</div><button class="modal-close" onclick="closeModal()">✕</button></div>`; }
+
+function openAddModal() {
+    if (state.currentTab === 'stocks') openProductModal();
+    else if (state.currentTab === 'shopping') openShopModal();
+    else if (state.currentTab === 'recipes') {
+        if (state.recipesSubview === 'menu') openMealModal();
+        else openRecipeModal();
+    }
+    else if (state.currentTab === 'budget') openExpenseModal();
 }
 
-function openProductModal(existing){
-    const p=existing||{name:'',location:'Холодильник',quantity:'',expiry_date:''};
-    const locations=['Холодильник','Морозилка','Шкаф'];
-    openModal(modalHeader(existing?'Редактировать продукт':'Новый продукт')+`
-        <div class="field"><label>Название</label><input class="input" id="m_name" placeholder="Молоко" value="${escapeHtml(p.name)}"></div>
-        <div class="field"><label>Где хранится</label><select class="select" id="m_loc">${locations.map(l=>`<option value="${l}" ${p.location===l?'selected':''}>${l}</option>`).join('')}</select></div>
-        <div class="field"><label>Количество</label><input class="input" id="m_qty" placeholder="1 л, 500 г" value="${escapeHtml(p.quantity)}"></div>
-        <div class="field"><label>Срок годности</label><input class="input" type="date" id="m_exp" value="${escapeHtml(p.expiry_date||'')}"></div>
-        <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Отмена</button><button class="btn btn-primary" onclick="saveProduct('${existing?p.id:''}')">Сохранить</button></div>`);
-    setTimeout(()=>$('m_name')&&$('m_name').focus(),100);
+// --------- ПРОФИЛЬ И НАСТРОЙКИ ---------
+function openProfileModal() {
+    const themes = [
+        { id: 'choco-home', label: 'Choco Home', icon: '🍫' },
+        { id: 'warm-home', label: 'Warm Home', icon: '🌾' },
+        { id: 'wine', label: 'Wine', icon: '🍷' },
+        { id: 'cyber-blue', label: 'Cyber Blue', icon: '💠' },
+    ];
+    let currentTheme = 'choco-home';
+    try { currentTheme = localStorage.getItem('famio_theme') || 'choco-home'; } catch (e) {}
+
+    const html = modalHeader('Профиль и настройки') + `
+        <div class="field">
+            <label>Моё имя</label>
+            <input class="input" id="profileName" value="${escapeHtml(state.userName || '')}" maxlength="30">
+        </div>
+        <div class="field">
+            <label>Тема оформления (только на этом телефоне)</label>
+            <div class="theme-grid">
+                ${themes.map(t => `
+                    <button class="theme-option ${currentTheme === t.id ? 'active' : ''}" data-theme-id="${t.id}" onclick="selectTheme('${t.id}', this)">
+                        <span class="theme-option-icon">${t.icon}</span>
+                        <span class="theme-option-label">${t.label}</span>
+                    </button>
+                `).join('')}
+            </div>
+        </div>
+        <div class="profile-family-info">
+            <div class="profile-family-label">Семья</div>
+            <div class="profile-family-name">${escapeHtml(state.data.family_name || '—')}</div>
+        </div>
+        <div class="modal-actions" style="flex-direction:column">
+            <button class="btn btn-secondary" onclick="saveProfileName()">💾 Сохранить имя</button>
+            <button class="btn btn-secondary" onclick="copyFamilyCode()">📋 Скопировать код семьи</button>
+            <button class="btn btn-danger-ghost" onclick="confirmLogout()">🚪 Выйти из семьи</button>
+        </div>
+    `;
+    openModal(html);
 }
-async function saveProduct(id){
-    const name=$('m_name').value.trim();
-    if(!name)return showToast('Введите название','error');
-    const location=$('m_loc').value;
-    const quantity=$('m_qty').value.trim();
-    const expiry_date=$('m_exp').value;
-    if(id){ const p=state.data.products.find(x=>x.id===id); if(p)Object.assign(p,{name,location,quantity,expiry_date}); }
-    else state.data.products.push({id:uid(),name,location,quantity,expiry_date});
-    closeModal(); renderCurrentTab(); await saveData(); showToast('Сохранено','success');
+function selectTheme(id, btn) {
+    try { localStorage.setItem('famio_theme', id); } catch (e) {}
+    document.body.setAttribute('data-theme', id);
+    document.querySelectorAll('.theme-option').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    showToast('Тема изменена');
 }
-function editProduct(id){ const p=state.data.products.find(x=>x.id===id); if(p)openProductModal(p); }
-async function deleteProduct(id){
-    if(!confirm('Удалить продукт?'))return;
-    state.data.products=state.data.products.filter(x=>x.id!==id);
+function saveProfileName() {
+    const name = $('profileName').value.trim();
+    if (!name) return showToast('Введите имя', 'error');
+    state.userName = name;
+    try { localStorage.setItem(LS_KEYS.userName, name); } catch (e) {}
+    updateGreeting();
+    closeModal();
+    showToast('Имя сохранено', 'success');
+}
+function confirmLogout() {
+    if (confirm('Выйти из семьи? Данные останутся в Gist.')) {
+        closeModal();
+        handleLogout();
+    }
+}
+
+// --------- ПРОДУКТ ---------
+function openProductModal(existing) {
+    const p = existing || { name: '', location: 'Холодильник', quantity: '', expiry_date: '' };
+    const locations = ['Холодильник', 'Морозилка', 'Шкаф'];
+    openModal(modalHeader(existing ? 'Редактировать продукт' : 'Новый продукт') + `
+        <div class="field"><label>Название</label>
+            <input class="input" id="m_name" placeholder="Молоко" value="${escapeHtml(p.name)}"></div>
+        <div class="field"><label>Где хранится</label>
+            <select class="select" id="m_loc">
+                ${locations.map(l => `<option value="${l}" ${p.location === l ? 'selected' : ''}>${l}</option>`).join('')}
+            </select></div>
+        <div class="field"><label>Количество</label>
+            <input class="input" id="m_qty" placeholder="1 л, 500 г" value="${escapeHtml(p.quantity)}"></div>
+        <div class="field"><label>Срок годности</label>
+            <input class="input" type="date" id="m_exp" value="${escapeHtml(p.expiry_date || '')}"></div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+            <button class="btn btn-primary" onclick="saveProduct('${existing ? p.id : ''}')">Сохранить</button>
+        </div>
+    `);
+    setTimeout(() => $('m_name') && $('m_name').focus(), 100);
+}
+async function saveProduct(id) {
+    const name = $('m_name').value.trim();
+    if (!name) return showToast('Введите название', 'error');
+    const location = $('m_loc').value;
+    const quantity = $('m_qty').value.trim();
+    const expiry_date = $('m_exp').value;
+    if (id) {
+        const p = state.data.products.find(x => x.id === id);
+        if (p) Object.assign(p, { name, location, quantity, expiry_date });
+    } else {
+        state.data.products.push({ id: uid(), name, location, quantity, expiry_date });
+    }
+    closeModal(); renderCurrentTab(); await saveData(); showToast('Сохранено', 'success');
+}
+function editProduct(id) { const p = state.data.products.find(x => x.id === id); if (p) openProductModal(p); }
+async function deleteProduct(id) {
+    if (!confirm('Удалить продукт?')) return;
+    state.data.products = state.data.products.filter(x => x.id !== id);
     renderCurrentTab(); await saveData(); showToast('Удалено');
 }
-function openShopModal(){
-    openModal(modalHeader('Новый товар')+`<div class="field"><label>Название</label><input class="input" id="m_shop" placeholder="Хлеб" autocomplete="off"></div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Отмена</button><button class="btn btn-primary" onclick="saveShopItem()">Добавить</button></div>`);
-    setTimeout(()=>$('m_shop')&&$('m_shop').focus(),100);
+
+// --------- ПОКУПКА ---------
+function openShopModal() {
+    openModal(modalHeader('Новый товар') + `
+        <div class="field"><label>Название</label>
+            <input class="input" id="m_shop" placeholder="Хлеб" autocomplete="off"></div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+            <button class="btn btn-primary" onclick="saveShopItem()">Добавить</button>
+        </div>
+    `);
+    setTimeout(() => $('m_shop') && $('m_shop').focus(), 100);
 }
-async function saveShopItem(){
-    const name=$('m_shop').value.trim();
-    if(!name)return showToast('Введите название','error');
-    state.data.shopping_list.push({id:uid(),name,is_bought:false});
+async function saveShopItem() {
+    const name = $('m_shop').value.trim();
+    if (!name) return showToast('Введите название', 'error');
+    state.data.shopping_list.push({ id: uid(), name, is_bought: false });
     closeModal(); renderCurrentTab(); await saveData();
 }
-async function toggleBought(id){
-    const it=state.data.shopping_list.find(x=>x.id===id);
-    if(!it)return;
-    it.is_bought=!it.is_bought;
+async function toggleBought(id) {
+    const it = state.data.shopping_list.find(x => x.id === id);
+    if (!it) return;
+    it.is_bought = !it.is_bought;
     renderCurrentTab(); await saveData();
 }
-async function clearBought(){
-    const before=state.data.shopping_list.length;
-    state.data.shopping_list=state.data.shopping_list.filter(x=>!x.is_bought);
+async function clearBought() {
+    const before = state.data.shopping_list.length;
+    state.data.shopping_list = state.data.shopping_list.filter(x => !x.is_bought);
     renderCurrentTab(); await saveData();
-    showToast('Очищено: '+(before-state.data.shopping_list.length));
+    showToast('Очищено: ' + (before - state.data.shopping_list.length));
 }
-async function deleteShopItem(id){ state.data.shopping_list=state.data.shopping_list.filter(x=>x.id!==id); renderCurrentTab(); await saveData(); }
-function openRecipeModal(existing){
-    const r=existing||{title:'',ingredients:'',instructions:''};
-    openModal(modalHeader(existing?'Редактировать рецепт':'Новый рецепт')+`
-        <div class="field"><label>Название</label><input class="input" id="m_rtitle" placeholder="Борщ" value="${escapeHtml(r.title)}"></div>
-        <div class="field"><label>Ингредиенты (через запятую)</label><textarea class="input" id="m_ring" rows="3" placeholder="Свёкла, капуста, мясо">${escapeHtml(r.ingredients)}</textarea></div>
-        <div class="field"><label>Приготовление</label><textarea class="input" id="m_rins" rows="5" placeholder="1. ...">${escapeHtml(r.instructions)}</textarea></div>
-        <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Отмена</button><button class="btn btn-primary" onclick="saveRecipe('${existing?r.id:''}')">Сохранить</button></div>`);
-    setTimeout(()=>$('m_rtitle')&&$('m_rtitle').focus(),100);
-}
-async function saveRecipe(id){
-    const title=$('m_rtitle').value.trim();
-    if(!title)return showToast('Введите название','error');
-    const ingredients=$('m_ring').value.trim();
-    const instructions=$('m_rins').value.trim();
-    if(id){ const r=state.data.recipes.find(x=>x.id===id); if(r)Object.assign(r,{title,ingredients,instructions}); }
-    else state.data.recipes.push({id:uid(),title,ingredients,instructions});
-    closeModal(); renderCurrentTab(); await saveData(); showToast('Сохранено','success');
-}
-function editRecipe(id){ const r=state.data.recipes.find(x=>x.id===id); if(r)openRecipeModal(r); }
-async function deleteRecipe(id){
-    if(!confirm('Удалить рецепт?'))return;
-    state.data.recipes=state.data.recipes.filter(x=>x.id!==id);
+async function deleteShopItem(id) {
+    state.data.shopping_list = state.data.shopping_list.filter(x => x.id !== id);
     renderCurrentTab(); await saveData();
 }
-function openRecipeMatcher(){
-    const have=state.data.products.map(p=>(p.name||'').toLowerCase().trim()).filter(Boolean);
-    if(!have.length)return showToast('Сначала добавьте продукты','error');
-    const matched=[];
-    state.data.recipes.forEach(r=>{
-        const ing=(r.ingredients||'').toLowerCase();
-        if(!ing.trim())return;
-        const ingList=ing.split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
-        if(!ingList.length)return;
-        const available=ingList.filter(x=>have.some(h=>x.includes(h)||h.includes(x)));
-        if(available.length>0)matched.push({id:r.id,title:r.title,available:available.length,total:ingList.length});
-    });
-    matched.sort((a,b)=>(b.available/b.total)-(a.available/a.total));
-    let html=modalHeader('Что приготовить?');
-    html+=`<div class="matcher-hint">Рецепты, для которых есть хотя бы часть ингредиентов дома:</div>`;
-    if(!matched.length){
-        html+=`<div class="empty-state" style="box-shadow:none;padding:20px"><div class="empty-emoji" style="font-size:36px">🤔</div><div class="empty-text">Ничего не подобралось. Добавьте продукты или рецепты.</div></div>`;
+
+// --------- РЕЦЕПТ ---------
+function openRecipeModal(existing) {
+    const r = existing || { title: '', ingredients: '', instructions: '' };
+    openModal(modalHeader(existing ? 'Редактировать рецепт' : 'Новый рецепт') + `
+        <div class="field"><label>Название</label>
+            <input class="input" id="m_rtitle" placeholder="Борщ" value="${escapeHtml(r.title)}"></div>
+        <div class="field"><label>Ингредиенты (через запятую)</label>
+            <textarea class="input" id="m_ring" rows="3" placeholder="Свёкла, капуста, мясо">${escapeHtml(r.ingredients)}</textarea></div>
+        <div class="field"><label>Приготовление</label>
+            <textarea class="input" id="m_rins" rows="5" placeholder="1. ...">${escapeHtml(r.instructions)}</textarea></div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+            <button class="btn btn-primary" onclick="saveRecipe('${existing ? r.id : ''}')">Сохранить</button>
+        </div>
+    `);
+    setTimeout(() => $('m_rtitle') && $('m_rtitle').focus(), 100);
+}
+async function saveRecipe(id) {
+    const title = $('m_rtitle').value.trim();
+    if (!title) return showToast('Введите название', 'error');
+    const ingredients = $('m_ring').value.trim();
+    const instructions = $('m_rins').value.trim();
+    if (id) {
+        const r = state.data.recipes.find(x => x.id === id);
+        if (r) Object.assign(r, { title, ingredients, instructions });
     } else {
-        matched.forEach(m=>{
-            const pct=Math.round(100*m.available/m.total);
-            html+=`<div class="item-card matcher-item" onclick="applyRecipeFilter()"><div class="item-main"><div class="item-title">${escapeHtml(m.title)}</div><div class="item-meta">Есть ${m.available} из ${m.total} ингредиентов (${pct}%)</div></div><div class="matcher-emoji">🍳</div></div>`;
+        state.data.recipes.push({ id: uid(), title, ingredients, instructions });
+    }
+    closeModal(); renderCurrentTab(); await saveData(); showToast('Сохранено', 'success');
+}
+function editRecipe(id) { const r = state.data.recipes.find(x => x.id === id); if (r) openRecipeModal(r); }
+async function deleteRecipe(id) {
+    if (!confirm('Удалить рецепт?')) return;
+    state.data.recipes = state.data.recipes.filter(x => x.id !== id);
+    renderCurrentTab(); await saveData();
+}
+function openRecipeMatcher() {
+    const have = state.data.products.map(p => (p.name || '').toLowerCase().trim()).filter(Boolean);
+    if (!have.length) return showToast('Сначала добавьте продукты', 'error');
+    const matched = [];
+    state.data.recipes.forEach(r => {
+        const ing = (r.ingredients || '').toLowerCase();
+        if (!ing.trim()) return;
+        const ingList = ing.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+        if (!ingList.length) return;
+        const available = ingList.filter(x => have.some(h => x.includes(h) || h.includes(x)));
+        if (available.length > 0) matched.push({ id: r.id, title: r.title, available: available.length, total: ingList.length });
+    });
+    matched.sort((a, b) => (b.available / b.total) - (a.available / a.total));
+    let html = modalHeader('Что приготовить?');
+    html += `<div class="matcher-hint">Рецепты, для которых есть хотя бы часть ингредиентов дома:</div>`;
+    if (!matched.length) {
+        html += `<div class="empty-state" style="box-shadow:none;padding:20px"><div class="empty-emoji" style="font-size:36px">🤔</div><div class="empty-text">Ничего не подобралось. Добавьте продукты или рецепты.</div></div>`;
+    } else {
+        matched.forEach(m => {
+            const pct = Math.round(100 * m.available / m.total);
+            html += `<div class="item-card matcher-item" onclick="applyRecipeFilter()">
+                <div class="item-main">
+                    <div class="item-title">${escapeHtml(m.title)}</div>
+                    <div class="item-meta">Есть ${m.available} из ${m.total} ингредиентов (${pct}%)</div>
+                </div>
+                <div class="matcher-emoji">🍳</div>
+            </div>`;
         });
     }
     openModal(html);
 }
-function applyRecipeFilter(){
-    const have=state.data.products.map(p=>(p.name||'').toLowerCase().trim()).filter(Boolean);
-    const matched=[];
-    state.data.recipes.forEach(r=>{
-        const ing=(r.ingredients||'').toLowerCase();
-        const ingList=ing.split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
-        const available=ingList.filter(x=>have.some(h=>x.includes(h)||h.includes(x)));
-        if(available.length>0)matched.push(r);
+function applyRecipeFilter() {
+    const have = state.data.products.map(p => (p.name || '').toLowerCase().trim()).filter(Boolean);
+    const matched = [];
+    state.data.recipes.forEach(r => {
+        const ing = (r.ingredients || '').toLowerCase();
+        const ingList = ing.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+        const available = ingList.filter(x => have.some(h => x.includes(h) || h.includes(x)));
+        if (available.length > 0) matched.push(r);
     });
-    state.recipeFilter=matched;
+    state.recipeFilter = matched;
     closeModal(); switchMainTab('recipes');
 }
-function openMealModal(existing){
-    const m=existing||{plan_date:todayISO(),meal_type:'Завтрак',dish_name:''};
-    const meals=['Завтрак','Обед','Ужин','Перекус'];
-    openModal(modalHeader(existing?'Редактировать':'В меню')+`
-        <div class="field"><label>Дата</label><input class="input" type="date" id="m_mdate" value="${escapeHtml(m.plan_date||todayISO())}"></div>
-        <div class="field"><label>Приём пищи</label><select class="select" id="m_mtype">${meals.map(x=>`<option ${m.meal_type===x?'selected':''}>${x}</option>`).join('')}</select></div>
-        <div class="field"><label>Блюдо</label><input class="input" id="m_mdish" placeholder="Овсянка с ягодами" value="${escapeHtml(m.dish_name||'')}"></div>
-        <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Отмена</button><button class="btn btn-primary" onclick="saveMeal('${existing?m.id:''}')">Сохранить</button></div>`);
-    setTimeout(()=>$('m_mdish')&&$('m_mdish').focus(),100);
+
+// --------- МЕНЮ ---------
+function openMealModal(existing) {
+    const m = existing || { plan_date: todayISO(), meal_type: 'Завтрак', dish_name: '' };
+    const meals = ['Завтрак', 'Обед', 'Ужин', 'Перекус'];
+    openModal(modalHeader(existing ? 'Редактировать' : 'В меню') + `
+        <div class="field"><label>Дата</label>
+            <input class="input" type="date" id="m_mdate" value="${escapeHtml(m.plan_date || todayISO())}"></div>
+        <div class="field"><label>Приём пищи</label>
+            <select class="select" id="m_mtype">
+                ${meals.map(x => `<option ${m.meal_type === x ? 'selected' : ''}>${x}</option>`).join('')}
+            </select></div>
+        <div class="field"><label>Блюдо</label>
+            <input class="input" id="m_mdish" placeholder="Овсянка с ягодами" value="${escapeHtml(m.dish_name || '')}"></div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+            <button class="btn btn-primary" onclick="saveMeal('${existing ? m.id : ''}')">Сохранить</button>
+        </div>
+    `);
+    setTimeout(() => $('m_mdish') && $('m_mdish').focus(), 100);
 }
-async function saveMeal(id){
-    const plan_date=$('m_mdate').value;
-    const meal_type=$('m_mtype').value;
-    const dish_name=$('m_mdish').value.trim();
-    if(!dish_name)return showToast('Введите блюдо','error');
-    if(id){ const m=state.data.meal_plan.find(x=>x.id===id); if(m)Object.assign(m,{plan_date,meal_type,dish_name}); }
-    else state.data.meal_plan.push({id:uid(),plan_date,meal_type,dish_name});
-    closeModal(); renderCurrentTab(); await saveData(); showToast('Сохранено','success');
+async function saveMeal(id) {
+    const plan_date = $('m_mdate').value;
+    const meal_type = $('m_mtype').value;
+    const dish_name = $('m_mdish').value.trim();
+    if (!dish_name) return showToast('Введите блюдо', 'error');
+    if (id) {
+        const m = state.data.meal_plan.find(x => x.id === id);
+        if (m) Object.assign(m, { plan_date, meal_type, dish_name });
+    } else {
+        state.data.meal_plan.push({ id: uid(), plan_date, meal_type, dish_name });
+    }
+    closeModal(); renderRecipes($('contentArea')); await saveData(); showToast('Сохранено', 'success');
 }
-function editMeal(id){ const m=state.data.meal_plan.find(x=>x.id===id); if(m)openMealModal(m); }
-async function deleteMeal(id){ state.data.meal_plan=state.data.meal_plan.filter(x=>x.id!==id); renderCurrentTab(); await saveData(); }
+function editMeal(id) { const m = state.data.meal_plan.find(x => x.id === id); if (m) openMealModal(m); }
+async function deleteMeal(id) {
+    state.data.meal_plan = state.data.meal_plan.filter(x => x.id !== id);
+    renderRecipes($('contentArea')); await saveData();
+}
+
+// --------- ГОТОВЫЕ БЛЮДА ---------
+function openReadyMealModal(existing) {
+    const m = existing || { name: '', cook: state.userName || '', portions: 1, location: 'Холодильник', expiry_date: '', comment: '' };
+    const locations = ['Холодильник', 'Морозилка', 'Стол'];
+    openModal(modalHeader(existing ? 'Редактировать блюдо' : 'Новое готовое блюдо') + `
+        <div class="field"><label>Название блюда</label>
+            <input class="input" id="m_mealname" placeholder="Куриный суп" value="${escapeHtml(m.name)}"></div>
+        <div class="field"><label>Кто приготовил</label>
+            <input class="input" id="m_mealcook" value="${escapeHtml(m.cook || state.userName || '')}"></div>
+        <div class="field"><label>Сколько порций</label>
+            <input class="input" id="m_mealportions" type="number" min="1" step="1" value="${m.portions || 1}"></div>
+        <div class="field"><label>Где хранится</label>
+            <select class="select" id="m_mealloc">
+                ${locations.map(l => `<option ${m.location === l ? 'selected' : ''}>${l}</option>`).join('')}
+            </select></div>
+        <div class="field"><label>До какого числа съесть</label>
+            <input class="input" type="date" id="m_mealspoil" value="${escapeHtml(m.expiry_date || '')}"></div>
+        <div class="field"><label>Комментарий</label>
+            <input class="input" id="m_mealcomment" placeholder="Например: разогреть 5 минут" value="${escapeHtml(m.comment || '')}"></div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+            <button class="btn btn-primary" onclick="saveReadyMeal('${existing ? m.id : ''}')">Сохранить</button>
+        </div>
+    `);
+    setTimeout(() => $('m_mealname') && $('m_mealname').focus(), 100);
+}
+async function saveReadyMeal(id) {
+    const name = $('m_mealname').value.trim();
+    if (!name) return showToast('Введите название', 'error');
+    const cook = $('m_mealcook').value.trim();
+    const portions = parseInt($('m_mealportions').value) || 1;
+    const location = $('m_mealloc').value;
+    const expiry_date = $('m_mealspoil').value;
+    const comment = $('m_mealcomment').value.trim();
+    if (id) {
+        const m = state.data.ready_meals.find(x => x.id === id);
+        if (m) Object.assign(m, { name, cook, portions, location, expiry_date, comment });
+    } else {
+        state.data.ready_meals.push({ id: uid(), name, cook, portions, location, expiry_date, comment });
+    }
+    closeModal();
+    if (state.currentTab === 'home') renderHome($('contentArea'));
+    else renderCurrentTab();
+    await saveData(); showToast('Сохранено', 'success');
+}
+async function decrementReadyMeal(id) {
+    const m = state.data.ready_meals.find(x => x.id === id);
+    if (!m) return;
+    m.portions = (parseInt(m.portions) || 0) - 1;
+    if (m.portions <= 0) {
+        state.data.ready_meals = state.data.ready_meals.filter(x => x.id !== id);
+        showToast('Порции закончились — блюдо убрано');
+    } else {
+        showToast('Осталось: ' + m.portions);
+    }
+    renderHome($('contentArea'));
+    await saveData();
+}
+async function finishReadyMeal(id) {
+    state.data.ready_meals = state.data.ready_meals.filter(x => x.id !== id);
+    renderHome($('contentArea'));
+    await saveData();
+    showToast('Блюдо убрано');
+}
+
+// --------- РАСХОД ---------
+function openExpenseModal() {
+    const now = new Date();
+    const defaultDate = now.toISOString().slice(0, 10);
+    openModal(modalHeader('Новый расход') + `
+        <div class="field"><label>Сумма (₽)</label>
+            <input class="input" id="m_exp_amount" type="number" min="0" step="0.01" placeholder="450" inputmode="decimal"></div>
+        <div class="field"><label>Кто купил</label>
+            <input class="input" id="m_exp_buyer" value="${escapeHtml(state.userName || '')}"></div>
+        <div class="field"><label>Дата</label>
+            <input class="input" type="date" id="m_exp_date" value="${defaultDate}"></div>
+        <div class="field"><label>Магазин / комментарий</label>
+            <input class="input" id="m_exp_comment" placeholder="Пятёрочка" maxlength="80"></div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+            <button class="btn btn-primary" onclick="saveExpense()">Сохранить</button>
+        </div>
+    `);
+    setTimeout(() => $('m_exp_amount') && $('m_exp_amount').focus(), 100);
+}
+async function saveExpense() {
+    const amount = parseFloat($('m_exp_amount').value);
+    if (!amount || amount <= 0) return showToast('Введите сумму', 'error');
+    const buyer = $('m_exp_buyer').value.trim();
+    const date = $('m_exp_date').value || todayISO();
+    const comment = $('m_exp_comment').value.trim();
+    state.data.expenses.push({ id: uid(), amount, buyer, date, comment });
+    closeModal(); renderCurrentTab(); await saveData();
+    showToast('Расход добавлен', 'success');
+}
+async function deleteExpense(id) {
+    if (!confirm('Удалить расход?')) return;
+    state.data.expenses = state.data.expenses.filter(x => x.id !== id);
+    renderCurrentTab(); await saveData();
+}
 
 // ============================================================
 // КОПИРОВАНИЕ КОДА
 // ============================================================
-async function copyFamilyCode(){
-    if(!state.gistId)return;
-    try{
-        if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(state.gistId); }
-        else {
-            const ta=document.createElement('textarea');
-            ta.value=state.gistId; ta.style.position='fixed'; ta.style.opacity='0';
+async function copyFamilyCode() {
+    if (!state.gistId) return;
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(state.gistId);
+        } else {
+            const ta = document.createElement('textarea');
+            ta.value = state.gistId; ta.style.position = 'fixed'; ta.style.opacity = '0';
             document.body.appendChild(ta); ta.select(); document.execCommand('copy');
             document.body.removeChild(ta);
         }
-        showToast('Код семьи скопирован!','success');
-    }catch(e){ showToast('Код: '+state.gistId); }
+        showToast('Код семьи скопирован!', 'success');
+    } catch (e) {
+        showToast('Код: ' + state.gistId);
+    }
 }
 
 // ============================================================
 // СТАРТ
 // ============================================================
-async function init(){
-    try{
-        const token=localStorage.getItem(LS_KEYS.token);
-        const gistId=localStorage.getItem(LS_KEYS.gistId);
-        const userName=localStorage.getItem(LS_KEYS.userName);
-        if(token&&gistId&&userName){
-            state.token=token; state.gistId=gistId; state.userName=userName;
-            try{
-                const gist=await getGist(gistId);
-                state.data=parseGistContent(gist);
+async function init() {
+    // Применяем сохранённую тему
+    try {
+        const savedTheme = localStorage.getItem('famio_theme') || 'choco-home';
+        document.body.setAttribute('data-theme', savedTheme);
+    } catch (e) {}
+
+    try {
+        const token = localStorage.getItem(LS_KEYS.token);
+        const gistId = localStorage.getItem(LS_KEYS.gistId);
+        const userName = localStorage.getItem(LS_KEYS.userName);
+        if (token && gistId && userName) {
+            state.token = token; state.gistId = gistId; state.userName = userName;
+            try {
+                const gist = await getGist(gistId);
+                state.data = parseGistContent(gist);
                 enterMain(); hideLoading(); return;
-            }catch(e){ console.error('Auto-login failed',e); }
+            } catch (e) { console.error('Auto-login failed', e); }
         }
         switchSetupTab('create');
         $('setupScreen').classList.add('active');
-    }catch(e){
+    } catch (e) {
         console.error(e);
         switchSetupTab('create');
         $('setupScreen').classList.add('active');
-    }finally{
-        setTimeout(hideLoading,250);
-        if(typeof initAddons==='function')initAddons();
+    } finally {
+        setTimeout(hideLoading, 250);
+        if (typeof initAddons === 'function') initAddons();
     }
 }
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&state.gistId){ pullRemote(true); } });
-window.addEventListener('load',init);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state.gistId) { pullRemote(true); } });
+window.addEventListener('load', init);
 </script>
 
-<!-- Расширения: темы, логотип, сводки -->
 <script src="addons.js"></script>
 </body>
 </html>
