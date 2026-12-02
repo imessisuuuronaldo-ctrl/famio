@@ -1108,39 +1108,21 @@
     let famioChatPollTimer = null;
     let famioChatLastSig = '';
 
-    async function famioChatPost(payload) {
-    // Оборачиваем в event.body, как ждёт Яндекс.Облако
-    const bodyObj = {
-        body: JSON.stringify(payload),
-        isBase64Encoded: false
-    };
-
-    try {
+        async function famioChatPost(payload) {
         const res = await fetch(CHAT_URL, {
             method: 'POST',
-            // Отправляем как application/json, чтобы API Gateway корректно передал body
-            headers: { 'Content-Type': 'application/json' }, 
-            body: JSON.stringify(bodyObj),
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify(payload),
         });
-        
         const text = await res.text();
-        console.log('[chat] Ответ сервера:', res.status, text);
-
-        if (!res.ok) {
-            throw new Error('HTTP ' + res.status + ' ' + text);
-        }
-        
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + text);
         let json = JSON.parse(text);
-        // Если Яндекс вернул ответ в виде строки внутри json.body — распаковываем
-        if (json.body) {
-            try { json = JSON.parse(json.body); } catch(e) {}
+        if (json.body && typeof json.body === 'string') {
+            try { json = JSON.parse(json.body); } catch (e) {}
         }
         return json;
-    } catch (err) {
-        console.error('[chat] POST error:', err);
-        throw err;
     }
-}
+
 
 function famioChatRepaint(scrollToBottom = true) {
     const data = getData();
@@ -1217,7 +1199,8 @@ function famioChatRepaint(scrollToBottom = true) {
         }
     }
 
-    function renderChat(data, me) {
+        function renderChat(data, me) {
+        setTimeout(() => { if (!famioChatPollTimer) famioChatStartPolling(); }, 50);
         const chat = (data.family_chat || []).slice(-80);
         let html = `<div class="section-top"><div class="section-title">Семейный чат</div></div>
             <div class="chat-container">
@@ -1248,37 +1231,7 @@ function famioChatRepaint(scrollToBottom = true) {
         return html;
     }
 
-    async function famioChatPost(payload) {
-    const bodyObj = {
-        body: JSON.stringify(payload),
-        isBase64Encoded: false
-    };
-
-    try {
-        const res = await fetch(CHAT_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(bodyObj),
-        });
-        
-        const text = await res.text();
-        console.log('[chat] Ответ:', res.status, text);
-        
-        if (!res.ok) {
-            throw new Error('HTTP ' + res.status + ': ' + text);
-        }
-        
-        let json = JSON.parse(text);
-        if (json.body) {
-            try { json = JSON.parse(json.body); } catch(e) {}
-        }
-        return json;
-    } catch (err) {
-        console.error('[chat] POST error:', err);
-        throw err;
-    }
-}
-
+    
 window.famioChatSend = function () {
     const data = getData(); if (!data) return;
     const me = getMe(); if (!me) return;
