@@ -123,6 +123,3 @@
     setTimeout(fixAutoLogin, 150);
     setTimeout(fixAutoLogin, 500);
 })();
-
-
-})();
