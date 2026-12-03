@@ -1382,7 +1382,7 @@ if (window.state?.data?.family_chat?.length) {
         stopPolling();
         state.pollingTimer = setInterval(() => {
             if (!document.hidden) window.pullRemote(true);
-        }, 2000);
+        }, 5000);
     };
 
     window.handleSetup = async function(event) {
