@@ -189,21 +189,15 @@ var v2Cache = {};
         }).join('') || '<div class="features-empty" style="margin:auto">Напишите первое сообщение</div>';
         if (forceScroll) wrap.scrollTop = wrap.scrollHeight;
     }
-    async function v2PullRoom(force) {
-         async function v2PullRoom(force) {
-     var rid = getRoomId();
-     if (!rid) return;
-     if (v2Cache[rid] && document.getElementById('v2ChatList')) v2RenderMessages(v2Cache[rid], force);
-     try {
-         var res = await chatPostV2({ action: 'list', familyId: rid });
-         var list = (res && res.messages) || [];
-         v2Cache[rid] = list;
-
+        async function v2PullRoom(force) {
         var rid = getRoomId();
         if (!rid) return;
+        if (v2Cache[rid] && document.getElementById('v2ChatList')) v2RenderMessages(v2Cache[rid], force);
         try {
             var res = await chatPostV2({ action: 'list', familyId: rid });
             var list = (res && res.messages) || [];
+            v2Cache[rid] = list;
+ 
             if (document.getElementById('v2ChatList')) {
                 v2RenderMessages(list, force);
                 if (list.length && v2ChatRoom === 'general') {
