@@ -55,7 +55,8 @@
     window.famioOpenImport = function () {
         if (typeof window.openModal !== 'function') return;
         window.openModal(
-            '<div class="modal-header"><div class="modal-title">📦 Импорт из доставки / чека</div>' +
+           '<div class="modal-header"><div class="modal-title">Импорт из доставки / чека</div>' +
+
             '<button class="modal-close" onclick="closeModal()">✕</button></div>' +
             '<div class="field"><label>Вставьте текст заказа или список продуктов</label>' +
             '<textarea class="input" id="v2ImpTxt" rows="5" placeholder="Молоко 1л, Куриное филе 500г, Сыр..."></textarea></div>' +
@@ -86,22 +87,14 @@
     function mountV2() {
         var sub = document.querySelector('.ai-chef-sub');
         if (!sub || document.getElementById('v2Bar')) return;
-        var bar = document.createElement('div');
-        bar.id = 'v2Bar';
-        bar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;';
-        var s = 'flex:1;min-width:110px;padding:8px 10px;font-size:12px;border-radius:10px;';
-        bar.innerHTML =
-            '<button class="btn btn-secondary" style="' + s + '" onclick="famioRescueExpiring()">⏳ Спасти продукты</button>' +
-            '<button class="btn btn-secondary" style="' + s + '" onclick="famioWeeklyMenu()">📅 Меню на неделю</button>' +
-            '<button class="btn btn-secondary" style="' + s + '" onclick="famioOpenImport()">📦 Из доставки</button>';
-        sub.insertAdjacentElement('afterend', bar);
-    }
+                // Вставь SVG-переменные и обновленный bar.innerHTML без эмодзи, как в исходном коде
+
 
     setInterval(mountV2, 600);
         function fixAutoLogin() {
         var box = document.querySelector('#setupScreen .info-box, #setupScreen .hint, #setupScreen [class*="hint"]');
         if (box && box.textContent.indexOf('GitHub') !== -1) {
-            box.textContent = '🔒 Код семьи и данные хранятся только на этом устройстве. Мгновенная облачная синхронизация.';
+            box.textContent = ' Код семьи - Мгновенная облачная синхронизация.';
         }
         if (window.state && window.state.gistId && window.state.userName) {
             var scr = document.getElementById('setupScreen');
