@@ -1307,7 +1307,7 @@ if (window.state?.data?.family_chat?.length) {
 // СИНХРОНИЗАЦИЯ СПИСКОВ СЕМЬИ ЧЕРЕЗ YANDEX CLOUD YDB
 // ============================================================
 (function() {
-    const SYNC_URL = 'https://yandexcloud.net';
+    const SYNC_URL = 'https://functions.' + 'yandexcloud.net' + '/d4elpb7870v7mkhr5cai';
 
     // Скрываем поле GitHub токена на экране входа, так как оно больше не нужно
     const ghInput = document.getElementById('ghToken');
