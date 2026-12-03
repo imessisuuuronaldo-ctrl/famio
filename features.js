@@ -1368,7 +1368,10 @@ if (window.state?.data?.family_chat?.length) {
             const newData = normalizeFamilyData(res.data);
             if (JSON.stringify(newData) !== JSON.stringify(state.data)) {
                 state.data = newData;
-                renderCurrentTab();
+                if (!document.getElementById('v2ChatList') && !document.getElementById('chatMessages')) {
+    renderCurrentTab();
+}
+
             }
         } catch (err) {
             if (!silent) showToast('Не удалось обновить данные', 'error');
