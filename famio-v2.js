@@ -165,7 +165,7 @@
         chatPostV2({ action: 'send', familyId: roomId, message: msg }).then(function () { v2PullRoom(true); });
     };
     function v2RenderMessages(list, forceScroll) {
-        var wrap = document.getElementById('chatMessages');
+        var wrap = document.getElementById('v2ChatList');
         if (!wrap) return;
         var me = (window.state && window.state.userName) || '';
         wrap.innerHTML = list.slice(-80).map(function (m) {
@@ -194,7 +194,7 @@
         try {
             var res = await chatPostV2({ action: 'list', familyId: rid });
             var list = (res && res.messages) || [];
-            if (document.getElementById('chatMessages')) {
+            if (document.getElementById('v2ChatList')) {
                 v2RenderMessages(list, force);
                 if (list.length && v2ChatRoom === 'general') {
                     v2LastSeenId = list[list.length - 1].id;
@@ -226,6 +226,21 @@
         } catch (e) {}
     }
     setInterval(function () { if (!document.hidden) v2PullRoom(false); }, 1800);
+    function hookChatDOM() {
+        var oldWrap = document.getElementById('chatMessages');
+        if (oldWrap) {
+            oldWrap.id = 'v2ChatList';
+            v2PullRoom(true);
+        }
+        var inp = document.getElementById('chatInput');
+        if (inp && !inp.dataset.v2) {
+            inp.dataset.v2 = '1';
+            inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); window.famioChatSend(); } };
+            var sendBtn = inp.parentNode.querySelector('.chat-btn:last-child');
+            if (sendBtn) sendBtn.onclick = function (e) { e.preventDefault(); window.famioChatSend(); };
+        }
+    }
+    setInterval(hookChatDOM, 400);
 
     function mountV2() {
         var sub = document.querySelector('.ai-chef-sub');
