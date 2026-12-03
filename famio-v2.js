@@ -98,4 +98,20 @@
     }
 
     setInterval(mountV2, 600);
+        function fixAutoLogin() {
+        var box = document.querySelector('#setupScreen .info-box, #setupScreen .hint, #setupScreen [class*="hint"]');
+        if (box && box.textContent.indexOf('GitHub') !== -1) {
+            box.textContent = '🔒 Код семьи и данные хранятся только на этом устройстве. Мгновенная облачная синхронизация.';
+        }
+        if (window.state && window.state.gistId && window.state.userName) {
+            var scr = document.getElementById('setupScreen');
+            if (scr && scr.classList.contains('active') && typeof window.enterMain === 'function') {
+                if (typeof window.pullRemote === 'function') window.pullRemote(true);
+                window.enterMain();
+            }
+        }
+    }
+    setTimeout(fixAutoLogin, 150);
+    setTimeout(fixAutoLogin, 500);
+
 })();
