@@ -84,17 +84,31 @@
             if (typeof window.showToast === 'function') window.showToast('Добавлено: ' + items.length, 'success');
         } catch (e) { btn.disabled = false; btn.textContent = 'Распознать ИИ'; alert('Не удалось распознать'); }
     };
+        function svg(d) {
+        return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px">' + d + '</svg>';
+    }
+
     function mountV2() {
         var sub = document.querySelector('.ai-chef-sub');
         if (!sub || document.getElementById('v2Bar')) return;
-                // Вставь SVG-переменные и обновленный bar.innerHTML без эмодзи, как в исходном коде
+        var bar = document.createElement('div');
+        bar.id = 'v2Bar';
+        bar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;';
+        var s = 'flex:1;min-width:110px;padding:8px 10px;font-size:12px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;';
+        var iClock = svg('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>');
+        var iCal = svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>');
+        var iBox = svg('<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>');
+        bar.innerHTML =
+            '<button class="btn btn-secondary" style="' + s + '" onclick="famioRescueExpiring()">' + iClock + 'Спасти продукты</button>' +
+            '<button class="btn btn-secondary" style="' + s + '" onclick="famioWeeklyMenu()">' + iCal + 'Меню на неделю</button>' +
+            '<button class="btn btn-secondary" style="' + s + '" onclick="famioOpenImport()">' + iBox + 'Из доставки</button>';
+        sub.insertAdjacentElement('afterend', bar);
+    }
 
-
-    setInterval(mountV2, 600);
-        function fixAutoLogin() {
+    function fixAutoLogin() {
         var box = document.querySelector('#setupScreen .info-box, #setupScreen .hint, #setupScreen [class*="hint"]');
         if (box && box.textContent.indexOf('GitHub') !== -1) {
-            box.textContent = ' Код семьи - Мгновенная облачная синхронизация.';
+            box.textContent = 'Код семьи — быстрая синхронизация для всех участников.';
         }
         if (window.state && window.state.gistId && window.state.userName) {
             var scr = document.getElementById('setupScreen');
@@ -104,7 +118,11 @@
             }
         }
     }
+
+    setInterval(mountV2, 600);
     setTimeout(fixAutoLogin, 150);
     setTimeout(fixAutoLogin, 500);
+})();
+
 
 })();
