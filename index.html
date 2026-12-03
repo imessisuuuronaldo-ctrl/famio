@@ -1583,7 +1583,6 @@ async function init() {
         if (typeof initAddons === 'function') initAddons();
     }
 }
-};
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state.gistId) pullRemote(true); });
 window.addEventListener('load', init);
 </script>
