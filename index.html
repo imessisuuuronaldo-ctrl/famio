@@ -1524,7 +1524,7 @@ handleSetup = async function(event) {
 // ============================================================
 // СТАРТ
 // ============================================================
-async function init() {
+async function initYdb() {
     try {
         const savedTheme = localStorage.getItem('famio_theme') || 'choco-home';
         document.body.setAttribute('data-theme', savedTheme);
@@ -1562,7 +1562,7 @@ async function init() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state.gistId) pullRemote(true); });
 window.onerror = function(msg, url, line) { const lt = document.querySelector('.loading-text'); if (lt) lt.innerHTML = 'ОШИБКА (стр. ' + line + '): ' + msg; };
-        window.addEventListener('load', init);
+        window.addEventListener('load', initYdb);
 </script>
 <script src="addons.js?v=5"></script>
 <script src="features.js?v=10"></script>
