@@ -1584,7 +1584,8 @@ async function init() {
     }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state.gistId) pullRemote(true); });
-window.addEventListener('load', init);
+window.onerror = function(msg, url, line) { const lt = document.querySelector('.loading-text'); if (lt) lt.innerHTML = 'ОШИБКА (стр. ' + line + '): ' + msg; };
+        window.addEventListener('load', init);
 </script>
 <script src="addons.js?v=5"></script>
 <script src="features.js?v=10"></script>
