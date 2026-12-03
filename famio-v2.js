@@ -87,6 +87,142 @@
         function svg(d) {
         return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px">' + d + '</svg>';
     }
+    var CHAT_V2_URL = 'https://functions.' + 'yandexcloud.net' + '/d4eojlagviqs4h5133mu'.replace('d4eojlagviqs4h5133mu', 'd4ede2drahq9o50ks764');
+    var v2ChatRoom = 'general';
+    var v2ReplyQuote = '';
+    var v2Unread = 0;
+    var v2LastSeenId = localStorage.getItem('famio_last_msg') || '';
+
+    function getRoomId() {
+        var gid = window.state && window.state.gistId;
+        var me = (window.state && window.state.userName) || '';
+        if (!gid) return '';
+        if (v2ChatRoom === 'general') return gid;
+        var pair = [me.toLowerCase(), v2ChatRoom.toLowerCase()].sort().join('_');
+        return gid + '_dm_' + pair;
+    }
+
+    async function chatPostV2(payload) {
+        var res = await fetch(CHAT_V2_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify(payload)
+        });
+        var j = JSON.parse(await res.text());
+        return (j.body && typeof j.body === 'string') ? JSON.parse(j.body) : j;
+    }
+    window.v2SetReply = function (author, text) {
+        v2ReplyQuote = author + ': ' + text.slice(0, 60);
+        var bar = document.getElementById('v2ReplyBar');
+        if (bar) {
+            bar.style.display = 'flex';
+            bar.querySelector('span').textContent = 'Ответ: ' + v2ReplyQuote;
+        }
+        var inp = document.getElementById('chatInput');
+        if (inp) inp.focus();
+    };
+
+    window.v2AiFromChat = async function (type, text) {
+        if (typeof window.showToast === 'function') window.showToast('ИИ обрабатывает...', 'info');
+        try {
+            if (type === 'shop') {
+                var ans = await callAI('Извлеки названия товаров для покупки через запятую. Только слова.', text);
+                if (!window.state.data.shopping_list) window.state.data.shopping_list = [];
+                ans.split(',').map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (name) {
+                    window.state.data.shopping_list.push({ id: uid(), name: name, is_bought: false });
+                });
+                if (typeof window.saveData === 'function') await window.saveData();
+                if (typeof window.showToast === 'function') window.showToast('Добавлено в покупки', 'success');
+            } else {
+                var raw = await callAI('Верни ТОЛЬКО JSON: {"title":"Название","date":"YYYY-MM-DD"}', 'Сегодня ' + new Date().toISOString().slice(0, 10) + '. Текст: ' + text);
+                var ev = JSON.parse((raw.match(/\{[\s\S]*\}/) || [raw])[0]);
+                if (!window.state.data.family_events) window.state.data.family_events = [];
+                window.state.data.family_events.push({ id: uid(), type: 'event', title: ev.title || text.slice(0, 30), date: ev.date || addDaysStr(1), votes: {} });
+                if (typeof window.saveData === 'function') await window.saveData();
+                if (typeof window.showToast === 'function') window.showToast('Добавлено в Афишу', 'success');
+            }
+        } catch (e) { if (typeof window.showToast === 'function') window.showToast('Не удалось распознать', 'error'); }
+    };
+    window.v2SwitchRoom = function (room) {
+        v2ChatRoom = room;
+        v2PullRoom(true);
+    };
+
+    window.famioChatSend = function () {
+        var inp = document.getElementById('chatInput');
+        var me = (window.state && window.state.userName) || '';
+        var roomId = getRoomId();
+        var text = (inp && inp.value || '').trim();
+        if (!text || !me || !roomId) return;
+        var msg = { id: uid(), author: me, text: text, createdAt: new Date().toISOString() };
+        if (v2ReplyQuote) { msg.quote = v2ReplyQuote; v2ReplyQuote = ''; }
+        var bar = document.getElementById('v2ReplyBar');
+        if (bar) bar.style.display = 'none';
+        inp.value = '';
+        chatPostV2({ action: 'send', familyId: roomId, message: msg }).then(function () { v2PullRoom(true); });
+    };
+    function v2RenderMessages(list, forceScroll) {
+        var wrap = document.getElementById('chatMessages');
+        if (!wrap) return;
+        var me = (window.state && window.state.userName) || '';
+        wrap.innerHTML = list.slice(-80).map(function (m) {
+            var mine = m.author === me;
+            var ini = (m.author || '?').charAt(0).toUpperCase();
+            var t = new Date(m.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            var q = m.quote ? '<div class="chat-quote">' + m.quote.replace(/</g, '&lt;') + '</div>' : '';
+            var txt = (m.text || '').replace(/</g, '&lt;');
+            var safe = txt.replace(/'/g, "\\'");
+            var isShop = /купи|молоко|хлеб|яйца|сыр|масло|список/i.test(txt);
+            var isEv = /театр|кино|пойд|завтра|воскрес|суббот|врач|встреч/i.test(txt);
+            var aiBtn = isShop ? '<button class="mini-btn" style="font-size:10px;padding:3px 7px;margin-top:5px" onclick="v2AiFromChat(\'shop\',\'' + safe + '\')">+ В покупки</button>' :
+                        (isEv ? '<button class="mini-btn" style="font-size:10px;padding:3px 7px;margin-top:5px" onclick="v2AiFromChat(\'ev\',\'' + safe + '\')">+ В Афишу</button>' : '');
+            var av = !mine ? '<div style="width:26px;height:26px;border-radius:50%;background:var(--primary);color:var(--bg);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0">' + ini + '</div>' : '';
+            return '<div style="display:flex;gap:8px;align-items:flex-end;' + (mine ? 'justify-content:flex-end' : '') + '">' + av +
+                '<div class="chat-bubble ' + (mine ? 'mine' : 'other') + '" style="margin:0">' +
+                (!mine ? '<div class="chat-author">' + m.author + '</div>' : '') + q + '<div>' + txt + '</div>' + aiBtn +
+                '<div class="chat-time" style="display:flex;justify-content:space-between;gap:8px">' +
+                '<span style="cursor:pointer;opacity:.7" onclick="v2SetReply(\'' + m.author + '\',\'' + safe + '\')">Ответить</span><span>' + t + '</span></div></div></div>';
+        }).join('') || '<div class="features-empty" style="margin:auto">Напишите первое сообщение</div>';
+        if (forceScroll) wrap.scrollTop = wrap.scrollHeight;
+    }
+    async function v2PullRoom(force) {
+        var rid = getRoomId();
+        if (!rid) return;
+        try {
+            var res = await chatPostV2({ action: 'list', familyId: rid });
+            var list = (res && res.messages) || [];
+            if (document.getElementById('chatMessages')) {
+                v2RenderMessages(list, force);
+                if (list.length && v2ChatRoom === 'general') {
+                    v2LastSeenId = list[list.length - 1].id;
+                    localStorage.setItem('famio_last_msg', v2LastSeenId);
+                    v2Unread = 0;
+                }
+            } else if (list.length && v2ChatRoom === 'general' && list[list.length - 1].id !== v2LastSeenId) {
+                v2Unread = 1;
+            }
+            var box = document.querySelector('.chat-container');
+            if (box && !document.getElementById('v2Rooms')) {
+                var mems = (window.state && window.state.data && window.state.data.family_members) || [];
+                var me = (window.state && window.state.userName) || '';
+                var pills = ['general'].concat(mems.map(function (m) { return m.name; }).filter(function (n) { return n && n.toLowerCase() !== me.toLowerCase(); }));
+                var rbar = document.createElement('div'); rbar.id = 'v2Rooms';
+                rbar.style.cssText = 'display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border);overflow-x:auto;';
+                rbar.innerHTML = pills.map(function (r) {
+                    var act = r === v2ChatRoom;
+                    return '<button class="home-pill' + (act ? ' active' : '') + '" style="padding:5px 11px;font-size:12px" onclick="v2SwitchRoom(\'' + r + '\')">' + (r === 'general' ? 'Общий' : r) + '</button>';
+                }).join('');
+                box.insertAdjacentElement('afterbegin', rbar);
+                var rep = document.createElement('div'); rep.id = 'v2ReplyBar';
+                rep.style.cssText = 'display:none;justify-content:space-between;align-items:center;padding:6px 12px;background:var(--primary-light);font-size:12px;color:var(--primary);';
+                rep.innerHTML = '<span></span><button class="mini-btn" onclick="v2ReplyQuote=\'\';this.parentNode.style.display=\'none\'">✕</button>';
+                document.querySelector('.chat-input-area').insertAdjacentElement('beforebegin', rep);
+            }
+            var chatPill = document.querySelector('.home-pill[onclick*="chat"]');
+            if (chatPill && v2Unread && !chatPill.querySelector('.pill-badge')) chatPill.innerHTML += '<span class="pill-badge">•</span>';
+        } catch (e) {}
+    }
+    setInterval(function () { if (!document.hidden) v2PullRoom(false); }, 1800);
 
     function mountV2() {
         var sub = document.querySelector('.ai-chef-sub');
