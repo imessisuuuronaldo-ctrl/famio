@@ -88,6 +88,75 @@
         return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px">' + d + '</svg>';
     }
     
+    var v2Room = 'general';
+    var v2OrigFetch = window.fetch;
+    window.fetch = function (url, opts) {
+        if (typeof url === 'string' && url.indexOf('d4ede2drahq9o50ks764') !== -1 && opts && opts.body) {
+            try {
+                var p = JSON.parse(opts.body);
+                if (p.familyId && v2Room !== 'general') {
+                    var me = (window.state && window.state.userName || '').toLowerCase();
+                    var pair = [me, v2Room.toLowerCase()].sort().join('_');
+                    p.familyId = p.familyId + '_dm_' + pair;
+                    opts = Object.assign({}, opts, { body: JSON.stringify(p) });
+                }
+            } catch (e) {}
+        }
+        return v2OrigFetch.apply(this, arguments);
+    };
+
+    window.v2SetRoom = function (r) {
+        v2Room = r;
+        var bar = document.getElementById('v2RoomBar');
+        if (bar) bar.remove();
+        var wrap = document.getElementById('chatMessages');
+        if (wrap) wrap.innerHTML = '<div class="features-empty" style="margin:auto">Загрузка...</div>';
+    };
+    window.v2SmartAction = async function (mode, encoded) {
+        var txt = decodeURIComponent(encoded);
+        if (window.showToast) window.showToast('Обработка...', 'info');
+        try {
+            var sys = mode === 's'
+                ? 'Выпиши только названия продуктов через запятую без цифр.'
+                : 'Верни JSON {"title":"Событие","date":"YYYY-MM-DD"}. Сегодня ' + new Date().toISOString().slice(0, 10);
+            var out = await callAI(sys, txt);
+            if (mode === 's') {
+                var arr = window.state.data.shopping_list || (window.state.data.shopping_list = []);
+                out.split(',').forEach(function (x) { if (x.trim()) arr.push({ id: uid(), name: x.trim(), is_bought: false }); });
+            } else {
+                var obj = JSON.parse((out.match(/\{[\s\S]*\}/) || [out])[0]);
+                var evs = window.state.data.family_events || (window.state.data.family_events = []);
+                evs.push({ id: uid(), type: 'event', title: obj.title || txt.slice(0, 30), date: obj.date || addDaysStr(1), votes: {} });
+            }
+            if (window.saveData) await window.saveData();
+            if (window.showToast) window.showToast('Готово', 'success');
+        } catch (e) { if (window.showToast) window.showToast('Ошибка', 'error'); }
+    };
+    function mountChatExtras() {
+        var box = document.querySelector('.chat-container');
+        if (box && !document.getElementById('v2RoomBar')) {
+            var mems = (window.state && window.state.data && window.state.data.family_members) || [];
+            var me = (window.state && window.state.userName) || '';
+            var list = ['general'].concat(mems.map(function (m) { return m.name; }).filter(function (n) { return n && n.toLowerCase() !== me.toLowerCase(); }));
+            var bar = document.createElement('div');
+            bar.id = 'v2RoomBar';
+            bar.style.cssText = 'display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border);overflow-x:auto;';
+            bar.innerHTML = list.map(function (r) {
+                var cls = 'home-pill' + (r === v2Room ? ' active' : '');
+                return '<button class="' + cls + '" style="padding:5px 11px;font-size:12px" onclick="v2SetRoom(\'' + r + '\')">' + (r === 'general' ? 'Общий' : r) + '</button>';
+            }).join('');
+            box.insertAdjacentElement('afterbegin', bar);
+        }
+        document.querySelectorAll('#chatMessages .chat-bubble').forEach(function (b) {
+            if (b.dataset.v2c) return;
+            b.dataset.v2c = '1';
+            var t = b.textContent || '';
+            var enc = encodeURIComponent(t);
+            if (/купи|молоко|хлеб|яйца|сыр|масло|список/i.test(t)) b.insertAdjacentHTML('beforeend', '<div><button class="mini-btn" style="font-size:10px;padding:3px 7px;margin-top:5px" onclick="v2SmartAction(\'s\',\'' + enc + '\')">+ В покупки</button></div>');
+            else if (/театр|кино|пойд|завтра|воскрес|суббот|врач|встреч/i.test(t)) b.insertAdjacentHTML('beforeend', '<div><button class="mini-btn" style="font-size:10px;padding:3px 7px;margin-top:5px" onclick="v2SmartAction(\'e\',\'' + enc + '\')">+ В Афишу</button></div>');
+        });
+    }
+    setInterval(mountChatExtras, 500);
 
          function mountV2() {
         var sub = document.querySelector('.ai-chef-sub');
