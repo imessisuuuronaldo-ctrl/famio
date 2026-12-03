@@ -248,17 +248,21 @@ var v2Cache = {};
         }
     }
 
-     setInterval(function () {
-     if (window.renderCurrentTab && !window.renderCurrentTab.__v2Chat) {
-         var orig = window.renderCurrentTab;
-         window.renderCurrentTab = function () {
-             orig.apply(this, arguments);
-             applyChatV2();
-         };
-         window.renderCurrentTab.__v2Chat = true;
-     }
-     applyChatV2();
- }, 100);
+         setInterval(function () {
+        if (window.renderCurrentTab && !window.renderCurrentTab.__noChatWipe) {
+            var orig = window.renderCurrentTab;
+            window.renderCurrentTab = function () {
+                if (window.state && window.state.currentTab === 'shopping' && document.getElementById('v2ChatList')) {
+                    return;
+                }
+                orig.apply(this, arguments);
+                applyChatV2();
+            };
+            window.renderCurrentTab.__noChatWipe = true;
+        }
+        if (!document.getElementById('v2ChatList')) applyChatV2();
+    }, 100);
+
 
 
 
