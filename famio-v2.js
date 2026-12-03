@@ -105,13 +105,15 @@
         return v2OrigFetch.apply(this, arguments);
     };
 
-    window.v2SetRoom = function (r) {
+        window.v2SetRoom = function (r) {
         v2Room = r;
         var bar = document.getElementById('v2RoomBar');
         if (bar) bar.remove();
         var wrap = document.getElementById('chatMessages');
         if (wrap) wrap.innerHTML = '<div class="features-empty" style="margin:auto">Загрузка...</div>';
+        if (typeof window.famioChatPull === 'function') window.famioChatPull();
     };
+
     window.v2SmartAction = async function (mode, encoded) {
         var txt = decodeURIComponent(encoded);
         if (window.showToast) window.showToast('Обработка...', 'info');
