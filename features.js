@@ -1368,7 +1368,6 @@ if (window.state?.data?.family_chat?.length) {
             const newData = normalizeFamilyData(res.data);
             if (JSON.stringify(newData) !== JSON.stringify(state.data)) {
                 state.data = newData;
-                if (!document.getElementById('v2ChatList') && !document.getElementById('chatMessages')) {
     renderCurrentTab();
 }
 
