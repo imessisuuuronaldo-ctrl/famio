@@ -1554,7 +1554,8 @@ async function init() {
 
                 // 2. Если в Яндексе пусто, но остался старый GitHub токен — делаем авто-перенос!
                 if (res.not_found && token && token.startsWith('gh')) {
-                    const ghRes = await fetch('https://github.com' + gistId, {
+                                      const ghRes = await fetch('https://github.com' + gistId, {
+
                         headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' }
                     });
                     if (ghRes.ok) {
