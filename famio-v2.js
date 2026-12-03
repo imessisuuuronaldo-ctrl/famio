@@ -236,7 +236,7 @@ var v2Cache = {};
         } catch (e) {}
     }
     setInterval(function () { if (!document.hidden) v2PullRoom(false); }, 1800);
-        function applyChatV2() {
+            function upgradeChat() {
         var oldWrap = document.getElementById('chatMessages');
         if (oldWrap) { oldWrap.id = 'v2ChatList'; v2PullRoom(true); }
         var inp = document.getElementById('chatInput');
@@ -248,21 +248,12 @@ var v2Cache = {};
         }
     }
 
-         setInterval(function () {
-        if (window.renderCurrentTab && !window.renderCurrentTab.__noChatWipe) {
-            var orig = window.renderCurrentTab;
-            window.renderCurrentTab = function () {
-                if (window.state && window.state.currentTab === 'shopping' && document.getElementById('v2ChatList')) {
-                    return;
-                }
-                orig.apply(this, arguments);
-                applyChatV2();
-            };
-            window.renderCurrentTab.__noChatWipe = true;
-        }
-        if (!document.getElementById('v2ChatList')) applyChatV2();
-    }, 100);
-
+    var obs = new MutationObserver(upgradeChat);
+    setTimeout(function () {
+        var area = document.getElementById('contentArea');
+        if (area) obs.observe(area, { childList: true, subtree: true });
+        upgradeChat();
+    }, 300);
 
 
 
