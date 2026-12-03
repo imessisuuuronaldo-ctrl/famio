@@ -1303,3 +1303,127 @@ if (window.state?.data?.family_chat?.length) {
     }, 150);
 
 })();
+// ============================================================
+// СИНХРОНИЗАЦИЯ СПИСКОВ СЕМЬИ ЧЕРЕЗ YANDEX CLOUD YDB
+// ============================================================
+(function() {
+    const SYNC_URL = 'https://yandexcloud.net';
+
+    // Скрываем поле GitHub токена на экране входа, так как оно больше не нужно
+    const ghInput = document.getElementById('ghToken');
+    if (ghInput && ghInput.parentElement) {
+        ghInput.removeAttribute('required');
+        ghInput.parentElement.style.display = 'none';
+    }
+
+    async function syncApi(payload) {
+        const res = await fetch(SYNC_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+            if (json.not_found) return { not_found: true };
+            throw new Error(json.error || ('Ошибка сервера ' + res.status));
+        }
+        return json;
+    }
+
+    function normalizeFamilyData(data) {
+        data = data || {};
+        return {
+            family_name: data.family_name || '',
+            products: Array.isArray(data.products) ? data.products : [],
+            shopping_list: Array.isArray(data.shopping_list) ? data.shopping_list : [],
+            recipes: Array.isArray(data.recipes) ? data.recipes : [],
+            meal_plan: Array.isArray(data.meal_plan) ? data.meal_plan : [],
+            ready_meals: Array.isArray(data.ready_meals) ? data.ready_meals : [],
+            expenses: Array.isArray(data.expenses) ? data.expenses : [],
+            family_preferences: Array.isArray(data.family_preferences) ? data.family_preferences : [],
+        };
+    }
+
+    let isSavingYdb = false;
+    window.saveData = function() {
+        isSavingYdb = true;
+        saveQueue = saveQueue.then(async () => {
+            try {
+                await syncApi({ action: 'save', family_id: state.gistId, data: state.data });
+            } catch (err) {
+                console.error('Save error', err);
+                showToast('Ошибка сохранения в Яндекс', 'error');
+            } finally {
+                isSavingYdb = false;
+            }
+        });
+        return saveQueue;
+    };
+
+    window.pullRemote = async function(silent = true) {
+        if (!state.gistId || isSavingYdb) return;
+        try {
+            const res = await syncApi({ action: 'get', family_id: state.gistId });
+            if (res.not_found) return;
+            const newData = normalizeFamilyData(res.data);
+            if (JSON.stringify(newData) !== JSON.stringify(state.data)) {
+                state.data = newData;
+                renderCurrentTab();
+            }
+        } catch (err) {
+            if (!silent) showToast('Не удалось обновить данные', 'error');
+        }
+    };
+
+    window.startPolling = function() {
+        stopPolling();
+        state.pollingTimer = setInterval(() => {
+            if (!document.hidden) window.pullRemote(true);
+        }, 2000);
+    };
+
+    window.handleSetup = async function(event) {
+        event.preventDefault();
+        if (state.busy) return;
+        clearError('setupError');
+        const name = $('userName').value.trim();
+        if (!name) return showError('setupError', 'Введите имя');
+
+        state.busy = true;
+        setBusy('setupSubmitBtn', true, state.setupMode === 'create' ? 'Создаём...' : 'Подключаемся...');
+        try {
+            if (state.setupMode === 'create') {
+                const familyName = $('familyNameInput').value.trim();
+                if (!familyName) throw new Error('Введите название семьи');
+                const initial = DEFAULT_DATA();
+                initial.family_name = familyName;
+                const res = await syncApi({ action: 'create', data: initial });
+                state.gistId = res.family_id;
+                state.data = normalizeFamilyData(res.data);
+            } else {
+                const familyId = $('gistIdInput').value.trim();
+                if (!familyId) throw new Error('Введите код семьи');
+                const res = await syncApi({ action: 'get', family_id: familyId });
+                if (res.not_found) throw new Error('Семья с таким кодом не найдена');
+                state.gistId = familyId;
+                state.data = normalizeFamilyData(res.data);
+            }
+            state.token = 'yandex_ydb';
+            state.userName = name;
+            saveCredentials();
+            enterMain();
+            showToast('Подключено к Яндекс Облаку!', 'success');
+        } catch (err) {
+            showError('setupError', err.message || 'Ошибка подключения');
+        } finally {
+            state.busy = false;
+            setBusy('setupSubmitBtn', false);
+        }
+    };
+
+    // Если уже выполнен авто-вход — переключаем опрос на быстрый Яндекс (2 сек)
+    if (state.gistId) {
+        window.pullRemote(true);
+        window.startPolling();
+    }
+})();
