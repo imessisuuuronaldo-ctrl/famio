@@ -120,7 +120,9 @@
         }
     }
 
-    setInterval(mountV2, 600);
+        document.addEventListener('click', function () { setTimeout(mountV2, 50); });
+    setTimeout(mountV2, 400);
+
     setTimeout(fixAutoLogin, 150);
     setTimeout(fixAutoLogin, 500);
 })();
