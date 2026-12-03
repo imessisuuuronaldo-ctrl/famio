@@ -135,11 +135,12 @@
         } catch (e) { if (window.showToast) window.showToast('Ошибка', 'error'); }
     };
     function mountChatExtras() {
-        var box = document.querySelector('.chat-container');
-        if (box && !document.getElementById('v2RoomBar')) {
-            var mems = (window.state && window.state.data && window.state.data.family_members) || [];
-            var me = (window.state && window.state.userName) || '';
-            var list = ['general'].concat(mems.map(function (m) { return m.name; }).filter(function (n) { return n && n.toLowerCase() !== me.toLowerCase(); }));
+                var box = document.querySelector('.chat-container');
+        var mems = (window.state && window.state.data && window.state.data.family_members) || [];
+        var me = (window.state && window.state.userName) || '';
+        var list = ['general'].concat(mems.map(function (m) { return m.name; }).filter(function (n) { return n && n.toLowerCase() !== me.toLowerCase(); }));
+        if (box && list.length > 1 && !document.getElementById('v2RoomBar')) {
+
             var bar = document.createElement('div');
             bar.id = 'v2RoomBar';
             bar.style.cssText = 'display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border);overflow-x:auto;';
