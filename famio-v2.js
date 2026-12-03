@@ -242,13 +242,27 @@ var v2Cache = {};
         }
     }
 
-    var obs = new MutationObserver(upgradeChat);
+        function lockChatRender() {
+        if (window.renderCurrentTab && !window.renderCurrentTab.__v2Locked) {
+            var orig = window.renderCurrentTab;
+            window.renderCurrentTab = function () {
+                if (document.getElementById('v2ChatList')) return;
+                return orig.apply(this, arguments);
+            };
+            window.renderCurrentTab.__v2Locked = true;
+        }
+    }
+
+    var obs = new MutationObserver(function () {
+        lockChatRender();
+        upgradeChat();
+    });
     setTimeout(function () {
+        lockChatRender();
         var area = document.getElementById('contentArea');
         if (area) obs.observe(area, { childList: true, subtree: true });
         upgradeChat();
-    }, 300);
-
+    }, 500);
 
 
     function mountV2() {
