@@ -1369,7 +1369,7 @@ if (window.state?.data?.family_chat?.length) {
             if (JSON.stringify(newData) !== JSON.stringify(state.data)) {
                 state.data = newData;
     renderCurrentTab();
-}
+
 
             }
         } catch (err) {
