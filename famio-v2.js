@@ -226,12 +226,9 @@
         } catch (e) {}
     }
     setInterval(function () { if (!document.hidden) v2PullRoom(false); }, 1800);
-    function hookChatDOM() {
+        function applyChatV2() {
         var oldWrap = document.getElementById('chatMessages');
-        if (oldWrap) {
-            oldWrap.id = 'v2ChatList';
-            v2PullRoom(true);
-        }
+        if (oldWrap) { oldWrap.id = 'v2ChatList'; v2PullRoom(true); }
         var inp = document.getElementById('chatInput');
         if (inp && !inp.dataset.v2) {
             inp.dataset.v2 = '1';
@@ -240,7 +237,17 @@
             if (sendBtn) sendBtn.onclick = function (e) { e.preventDefault(); window.famioChatSend(); };
         }
     }
-    setInterval(hookChatDOM, 400);
+
+    var origRender = window.renderCurrentTab;
+    if (typeof origRender === 'function' && !origRender.__v2Chat) {
+        window.renderCurrentTab = function () {
+            origRender.apply(this, arguments);
+            applyChatV2();
+        };
+        window.renderCurrentTab.__v2Chat = true;
+    }
+    setInterval(applyChatV2, 100);
+
 
     function mountV2() {
         var sub = document.querySelector('.ai-chef-sub');
