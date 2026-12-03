@@ -92,6 +92,7 @@
     var v2ReplyQuote = '';
     var v2Unread = 0;
     var v2LastSeenId = localStorage.getItem('famio_last_msg') || '';
+var v2Cache = {};
 
     function getRoomId() {
         var gid = window.state && window.state.gistId;
@@ -189,6 +190,15 @@
         if (forceScroll) wrap.scrollTop = wrap.scrollHeight;
     }
     async function v2PullRoom(force) {
+         async function v2PullRoom(force) {
+     var rid = getRoomId();
+     if (!rid) return;
+     if (v2Cache[rid] && document.getElementById('v2ChatList')) v2RenderMessages(v2Cache[rid], force);
+     try {
+         var res = await chatPostV2({ action: 'list', familyId: rid });
+         var list = (res && res.messages) || [];
+         v2Cache[rid] = list;
+
         var rid = getRoomId();
         if (!rid) return;
         try {
@@ -238,15 +248,18 @@
         }
     }
 
-    var origRender = window.renderCurrentTab;
-    if (typeof origRender === 'function' && !origRender.__v2Chat) {
-        window.renderCurrentTab = function () {
-            origRender.apply(this, arguments);
-            applyChatV2();
-        };
-        window.renderCurrentTab.__v2Chat = true;
-    }
-    setInterval(applyChatV2, 100);
+     setInterval(function () {
+     if (window.renderCurrentTab && !window.renderCurrentTab.__v2Chat) {
+         var orig = window.renderCurrentTab;
+         window.renderCurrentTab = function () {
+             orig.apply(this, arguments);
+             applyChatV2();
+         };
+         window.renderCurrentTab.__v2Chat = true;
+     }
+     applyChatV2();
+ }, 100);
+
 
 
     function mountV2() {
