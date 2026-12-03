@@ -144,9 +144,12 @@
         } catch (e) { if (typeof window.showToast === 'function') window.showToast('Не удалось распознать', 'error'); }
     };
     window.v2SwitchRoom = function (room) {
-        v2ChatRoom = room;
-        v2PullRoom(true);
-    };
+     v2ChatRoom = room;
+     var rbar = document.getElementById('v2Rooms');
+     if (rbar) rbar.remove();
+     v2PullRoom(true);
+ };
+
 
     window.famioChatSend = function () {
         var inp = document.getElementById('chatInput');
